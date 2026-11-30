@@ -17,10 +17,12 @@ import { L, lang } from './i18n';
 import './styles/layer.scss';
 
 type Resolver = (name: string, value: unknown) => void;
+/** 本体が公開版の層のために出している窓口（scripts/assemble.mjs で本体に足している） */
+type AppBridge = { lang: () => string; unlockAdmin: () => void; resetNoPr: () => void; showPanelTab: (t: string) => void };
 const w = window as unknown as {
   __ftResolve?: Resolver;
-  openLegal?: (doc: string) => void;
-  showPanelTab?: (t: unknown) => void;
+  __ftApp?: AppBridge;
+  __ftOpenLegal?: (doc: string) => void;
 };
 const resolve: Resolver = (n, v) => w.__ftResolve?.(n, v);
 
@@ -130,31 +132,13 @@ function applyClasses(): void {
     add.removeAttribute('data-i18n');
     add.textContent = L('ダッシュボード', 'Dashboard');
   }
-  if (isAdmin()) {
-    try {
-      (0, eval)('PW_OK=true; typeof paintLocks==="function"&&paintLocks();');
-    } catch {
-      /* 本体の変数が無い */
-    }
-  }
-  if (!isPaid()) resetNoPr();
-}
-
-/** 「PRを含めない」は有償版だけ。無償版では、以前の設定が残っていても PR を含める状態に戻す */
-function resetNoPr(): void {
-  try {
-    (0, eval)(
-      'if(typeof NO_PR!=="undefined"&&NO_PR){NO_PR=false;try{localStorage.setItem("mirai.noPR","0")}catch(e){}' +
-        'document.querySelectorAll("input.noPR").forEach(function(x){x.checked=false});typeof update==="function"&&update();}',
-    );
-  } catch {
-    /* 本体の変数が無い */
-  }
+  if (isAdmin()) w.__ftApp?.unlockAdmin();
+  if (!isPaid()) w.__ftApp?.resetNoPr();
 }
 
 let dashApp: ReturnType<typeof createApp> | null = null;
 function showDashboard(): void {
-  w.showPanelTab?.('add');
+  w.__ftApp?.showPanelTab('add');
   const body = $('addBody');
   if (!body) return;
   dashApp?.unmount();
@@ -226,13 +210,19 @@ function boot(): void {
   createApp(Overlay).mount(host);
 
   // 規約の表示は GitHub で版管理しているページに切り替える
-  w.openLegal = (docName: string) => {
+  w.__ftOpenLegal = (docName: string) => {
     const path = docName === 'privacy' ? LINKS.privacy : LINKS.terms;
     window.open(path + '?lang=' + lang(), '_blank', 'noopener');
   };
 
   // 結果へのフィードバックのポップアップ（自動で出るもの）は、サインインしていない人には出さない
   (window as unknown as { __ftNoFeedback?: () => boolean }).__ftNoFeedback = () => !state.user;
+
+  // 本体の言語が切り替わったら、層の画面も描き直す
+  window.addEventListener('langchange', () => {
+    state.langTick++;
+    document.documentElement.lang = lang();
+  });
 
   addAccountButton();
   document.addEventListener('click', onClickCapture, true);

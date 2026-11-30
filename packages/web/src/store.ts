@@ -49,6 +49,8 @@ export const state = reactive({
   error: '',
   /** サインアップを求める時間（最初の1分）が過ぎたか。過ぎたら、サインアップするまで画面を閉じられない */
   gate: false,
+  /** 本体の言語が切り替わるたびに増やす（画面を描き直すため） */
+  langTick: 0,
 });
 
 export const isAdmin = (): boolean =>

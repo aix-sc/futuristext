@@ -92,6 +92,29 @@ html:not(.ft-paid) .pr-opt { cursor: pointer; }
 }
 .ft-v-cta > .ft-x { position: fixed; top: 16px; right: 20px; }
 
+// サインアップの案内の言語切り替え（右上）
+.ft-langsw {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(22, 33, 43, .05);
+  button {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: $muted;
+    cursor: pointer;
+  }
+  button.on { background: #fff; color: $ink; font-weight: 700; box-shadow: 0 1px 3px rgba(22, 33, 43, .12); }
+}
+
 .ft-h { font-family: var(--f-display, serif); font-size: 22px; font-weight: 600; margin: 0 0 8px; }
 .ft-sub { font-size: 14px; line-height: 1.7; color: $muted; margin: 4px 0 12px; }
 .ft-small { font-size: 12px; line-height: 1.7; color: $muted; margin: 10px 0 0; }

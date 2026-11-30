@@ -100,12 +100,23 @@ const identity = computed(() => {
   if (!u) return '';
   return [u.phoneNumber, u.email].filter(Boolean).join(' ・ ');
 });
+
+/** 本体の言語切り替え（メニューの言語ボタンと同じ処理）を使う。案内の画面も langchange で描き直される */
+function setLang(to: 'ja' | 'en'): void {
+  if (lang() === to) return;
+  const btn = document.getElementById('langBtn') as (HTMLElement & { onclick: (() => void) | null }) | null;
+  if (btn?.onclick) btn.onclick();
+}
 </script>
 
 <template>
-  <div v-if="state.view !== 'none'" class="ft-veil" :class="'ft-v-' + state.view">
+  <div v-if="state.view !== 'none'" :key="state.langTick" class="ft-veil" :class="'ft-v-' + state.view">
     <!-- サインアップの案内 -->
     <template v-if="state.view === 'cta'">
+      <div class="ft-langsw" role="group" aria-label="Language / 言語">
+        <button type="button" :class="{ on: lang() === 'ja' }" :aria-pressed="lang() === 'ja'" @click="setLang('ja')">日本語</button>
+        <button type="button" :class="{ on: lang() === 'en' }" :aria-pressed="lang() === 'en'" @click="setLang('en')">English</button>
+      </div>
       <div class="ft-hero">
         <h1 class="ft-title">{{ L('未来の教科書', 'FuturisText') }}</h1>
         <p class="ft-lead">

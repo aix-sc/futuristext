@@ -44,6 +44,25 @@ const boot =
 const reveal = /\n  apply\(UI\);\n\}\)\(\);/g;
 if ((app.match(reveal) ?? []).length !== 1) fail('the v2 layout hook (apply(UI)) was not found exactly once');
 app = app.replace(reveal, '\n  apply(UI); document.documentElement.classList.remove("ft-boot");\n})();');
+// 言語の既定：URL の ?lang、前に選んだ言語、ブラウザの言語（日本語以外は英語）の順に決める
+const langInit = 'let LANG="ja"; try{ if(localStorage.getItem("mirai.lang")==="en") LANG="en"; }catch(e){}';
+if (app.split(langInit).length !== 2) fail('the LANG initialisation was not found exactly once');
+app = app.replace(
+  langInit,
+  'let LANG=(function(){try{var q=new URLSearchParams(location.search).get("lang");if(q==="en"||q==="ja")return q;' +
+    'var v=localStorage.getItem("mirai.lang");if(v==="en"||v==="ja")return v;}catch(e){}' +
+    'return /^ja(\\b|-|_)/i.test(navigator.language||"ja")?"ja":"en";})();' +
+    // 本体は即時関数の中にあり、外から変数や関数を見られない。公開版の層が使うものだけを窓口（__ftApp）にして渡す
+    'window.__ftApp={lang:function(){return LANG;},' +
+    'unlockAdmin:function(){PW_OK=true;if(typeof paintLocks==="function")paintLocks();},' +
+    'resetNoPr:function(){if(!NO_PR)return;NO_PR=false;try{localStorage.setItem("mirai.noPR","0");}catch(e){}' +
+    'document.querySelectorAll("input.noPR").forEach(function(x){x.checked=false;});update();},' +
+    'showPanelTab:function(t){showPanelTab(t);}};',
+);
+// 規約の表示は、層が用意したもの（GitHub で版管理しているページ）があればそちらを使う
+const legalHook = 'function openLegal(doc){';
+if (app.split(legalHook).length !== 2) fail('openLegal was not found exactly once');
+app = app.replace(legalHook, legalHook + ' if(window.__ftOpenLegal) return window.__ftOpenLegal(doc);');
 // 結果へのフィードバックのポップアップ（一定時間後に自動で出るもの）は、層が止めたいときに止められるようにする
 const fbHook = 'if(!$("fbPop").hidden||SS_ON||S.tab==="eval") return; openFeedback(h);';
 if (app.split(fbHook).length !== 2) fail('the feedback popup hook was not found exactly once');
