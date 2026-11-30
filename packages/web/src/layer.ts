@@ -165,9 +165,11 @@ function showDashboard(): void {
   dashApp.mount(host);
 }
 
-function maybeShowCta(): void {
-  if (state.user || state.view !== 'none') return;
-  open('cta');
+/** 最初の1分が過ぎたら、サインインしていない人にサインアップを求める（ほかの画面を出していても切り替える） */
+function requireSignup(): void {
+  state.gate = true;
+  if (state.user) return;
+  if (state.view === 'none' || state.view === 'upgrade' || state.view === 'notice') open('cta');
 }
 
 function onClickCapture(ev: MouseEvent): void {
@@ -201,7 +203,6 @@ function onClickCapture(ev: MouseEvent): void {
     else open('cta');
     return;
   }
-  if (!state.user && t.closest('button, [role="tab"], a, .chip, .preset')) setTimeout(maybeShowCta, 0);
 }
 
 function addAccountButton(): void {
@@ -235,7 +236,7 @@ function boot(): void {
 
   addAccountButton();
   document.addEventListener('click', onClickCapture, true);
-  setTimeout(maybeShowCta, CTA_DELAY_MS);
+  setTimeout(requireSignup, CTA_DELAY_MS);
 
   initAuth();
   whenReady().then(() => {

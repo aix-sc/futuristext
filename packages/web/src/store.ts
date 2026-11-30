@@ -47,6 +47,8 @@ export const state = reactive({
   notice: '',
   busy: false,
   error: '',
+  /** サインアップを求める時間（最初の1分）が過ぎたか。過ぎたら、サインアップするまで画面を閉じられない */
+  gate: false,
 });
 
 export const isAdmin = (): boolean =>
@@ -98,7 +100,7 @@ export function open(view: View): void {
 export function close(): void {
   state.error = '';
   if (!state.user) {
-    state.view = 'cta';
+    state.view = state.gate ? 'cta' : 'none';
     return;
   }
   if (!isOnboarded()) {
