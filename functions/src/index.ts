@@ -2,14 +2,20 @@
  * 未来の教科書（FuturisText）公開版の Cloud Functions。
  *
  * 課金事故を防ぐため、すべての関数に maxInstances / concurrency / timeoutSeconds を書く。
- * 自分自身のホストへ HTTP リクエストを送らない。Firestore トリガーは使わない（循環を作らない）。
- * 外部への呼び出しは、AI の提供元（Anthropic または Google）と GitHub の API だけ。
+ * 自分自身のホストへ HTTP リクエストを送らない。
+ * Firestore トリガーは contacts の作成（お問い合わせのメール通知）だけ。トリガーが書くのは mailLog だけで、
+ * mailLog を監視する関数は無いので循環しない。
+ * 外部への呼び出しは、AI の提供元（Anthropic または Google）、GitHub の API、メールの送信（SMTP）、
+ * 請求データを読む BigQuery だけ。
  */
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { BigQuery } from '@google-cloud/bigquery';
+import { createTransport } from 'nodemailer';
 import { setGlobalOptions } from 'firebase-functions/v2';
 
 initializeApp();
@@ -20,6 +26,8 @@ const db = getFirestore();
 const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 const GITHUB_SPONSORS_TOKEN = defineSecret('GITHUB_SPONSORS_TOKEN');
+/** メールの送信に使う SMTP の接続先（例：smtps://ユーザー:アプリパスワード@smtp.gmail.com:465） */
+const SMTP_URL = defineSecret('SMTP_URL');
 
 /** AI の提供元。Gemini API の規約は 18 歳未満が利用しうるサービスでの利用を禁じているため、既定は anthropic。 */
 const AI_PROVIDER = defineString('AI_PROVIDER', { default: 'anthropic' });
@@ -32,10 +40,32 @@ const ADMIN_EMAIL = defineString('ADMIN_EMAIL', { default: 'y@aix.sc' });
 /** 支援を受ける GitHub アカウント */
 const SPONSORABLE_LOGIN = defineString('SPONSORABLE_LOGIN', { default: 'aerodynamics' });
 
+/**
+ * AI の料金（米ドル／100万トークン）。Claude Sonnet 5.5 の入力 $2・出力 $10 は
+ * https://platform.claude.com/docs/en/about-claude/pricing で 2026-11-30 に確認した値。
+ * モデルを変えたときや改定のときは、ここを書き換えずに .env の値で上書きする。
+ * Gemini の料金は確認していないため 0（未設定）にしている。Gemini に切り替える場合は必ず設定する。
+ */
+const ANTHROPIC_USD_IN = defineString('ANTHROPIC_USD_PER_MTOK_IN', { default: '2' });
+const ANTHROPIC_USD_OUT = defineString('ANTHROPIC_USD_PER_MTOK_OUT', { default: '10' });
+const GEMINI_USD_IN = defineString('GEMINI_USD_PER_MTOK_IN', { default: '0' });
+const GEMINI_USD_OUT = defineString('GEMINI_USD_PER_MTOK_OUT', { default: '0' });
+
+/** 請求データの BigQuery テーブル（例：futuristext-prod.billing.gcp_billing_export_v1_XXXXXX_XXXXXX_XXXXXX）。空なら読まない */
+const BILLING_TABLE = defineString('BILLING_TABLE', { default: '' });
+/** お問い合わせの通知先と差出人 */
+const NOTIFY_TO = defineString('NOTIFY_TO', { default: 'hey@aix.sc' });
+const MAIL_FROM = defineString('MAIL_FROM', { default: 'FuturisText <hey@aix.sc>' });
+/** お問い合わせメールの1日の上限（いたずらで大量に届くのを防ぐ） */
+const MAIL_DAILY_LIMIT = 50;
+
 const PAID_RECHECK_MS = 24 * 3600 * 1000;
 const MAX_INPUT_CHARS = 120000;
 
 type Msg = { role: 'user' | 'assistant'; content: string };
+type Completion = { text: string; inTok: number; outTok: number; model: string; provider: 'anthropic' | 'gemini' };
+
+const jstDay = (ms = Date.now()): string => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 
 function ageOn(birthdate: string | undefined, now = new Date()): number | null {
   if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(birthdate)) return null;
@@ -60,7 +90,7 @@ function normalizeInput(input: unknown): Msg[] {
   throw new HttpsError('invalid-argument', 'input must be a string or messages ending with a user turn');
 }
 
-async function callAnthropic(msgs: Msg[], json: boolean): Promise<string> {
+async function callAnthropic(msgs: Msg[], json: boolean): Promise<Completion> {
   const system = json ? 'Reply with JSON only. No prose, no code fences.' : undefined;
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -73,11 +103,20 @@ async function callAnthropic(msgs: Msg[], json: boolean): Promise<string> {
   });
   if (res.status === 429) throw new HttpsError('resource-exhausted', 'rate_limited');
   if (!res.ok) throw new HttpsError('internal', `anthropic ${res.status}`);
-  const body = (await res.json()) as { content?: { type: string; text?: string }[] };
-  return (body.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join('');
+  const body = (await res.json()) as {
+    content?: { type: string; text?: string }[];
+    usage?: { input_tokens?: number; output_tokens?: number };
+  };
+  return {
+    text: (body.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join(''),
+    inTok: body.usage?.input_tokens ?? 0,
+    outTok: body.usage?.output_tokens ?? 0,
+    model: ANTHROPIC_MODEL.value(),
+    provider: 'anthropic',
+  };
 }
 
-async function callGemini(msgs: Msg[], json: boolean): Promise<string> {
+async function callGemini(msgs: Msg[], json: boolean): Promise<Completion> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL.value())}:generateContent`;
   const res = await fetch(url, {
     method: 'POST',
@@ -89,13 +128,46 @@ async function callGemini(msgs: Msg[], json: boolean): Promise<string> {
   });
   if (res.status === 429) throw new HttpsError('resource-exhausted', 'rate_limited');
   if (!res.ok) throw new HttpsError('internal', `gemini ${res.status}`);
-  const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-  return (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('');
+  const body = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+  };
+  return {
+    text: (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join(''),
+    inTok: body.usageMetadata?.promptTokenCount ?? 0,
+    outTok: body.usageMetadata?.candidatesTokenCount ?? 0,
+    model: GEMINI_MODEL.value(),
+    provider: 'gemini',
+  };
+}
+
+/** AI の利用量と概算の費用を、日ごとの集計（costs/ai_YYYY-MM-DD）に足す。管理者だけが管理画面から読む */
+async function recordAiCost(c: Completion): Promise<void> {
+  const [pin, pout] =
+    c.provider === 'anthropic'
+      ? [Number(ANTHROPIC_USD_IN.value()), Number(ANTHROPIC_USD_OUT.value())]
+      : [Number(GEMINI_USD_IN.value()), Number(GEMINI_USD_OUT.value())];
+  const usd = (c.inTok * (pin || 0) + c.outTok * (pout || 0)) / 1e6;
+  const inc = FieldValue.increment;
+  const day = jstDay();
+  await db.doc(`costs/ai_${day}`).set(
+    {
+      day,
+      calls: inc(1),
+      inTok: inc(c.inTok),
+      outTok: inc(c.outTok),
+      usd: inc(usd),
+      models: { [c.model.replace(/[.\/]/g, '_')]: { calls: inc(1), inTok: inc(c.inTok), outTok: inc(c.outTok), usd: inc(usd) } },
+      priced: pin > 0 || pout > 0,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
 }
 
 /** 1日の回数を数え、上限を超えていれば止める（トランザクション） */
 async function countUsage(uid: string): Promise<void> {
-  const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const day = jstDay();
   const ref = db.doc(`usage/${uid}_${day}`);
   const limit = Number(AI_DAILY_LIMIT.value()) || 100;
   await db.runTransaction(async (tx) => {
@@ -172,9 +244,10 @@ export const ask = onCall(
     if (size > MAX_INPUT_CHARS) throw new HttpsError('invalid-argument', 'prompt_too_large');
     await countUsage(uid);
     const json = data.json === true;
-    const text = AI_PROVIDER.value() === 'gemini' ? await callGemini(msgs, json) : await callAnthropic(msgs, json);
-    if (!text) throw new HttpsError('internal', 'empty_completion');
-    return { text };
+    const c = AI_PROVIDER.value() === 'gemini' ? await callGemini(msgs, json) : await callAnthropic(msgs, json);
+    await recordAiCost(c).catch(() => undefined);
+    if (!c.text) throw new HttpsError('internal', 'empty_completion');
+    return { text: c.text };
   },
 );
 
@@ -196,5 +269,95 @@ export const setPartnerRoles = onCall(
     if (!target) throw new HttpsError('not-found', 'user not found');
     await db.doc(`users/${target.uid}`).set({ roles: valid }, { merge: true });
     return { uid: target.uid, roles: valid };
+  },
+);
+
+/**
+ * 管理画面の「費用」。AI の利用料（自前の集計）と、Google Cloud の請求（BigQuery への請求データのエクスポート）を返す。
+ * BigQuery の読み取りは1回あたり最大 1GB に制限する。
+ */
+export const adminCosts = onCall({ maxInstances: 1, concurrency: 5, timeoutSeconds: 60 }, async (req) => {
+  if (!isAdminToken(req.auth?.token as { email?: string; email_verified?: boolean } | undefined)) {
+    throw new HttpsError('permission-denied', 'admin only');
+  }
+  const days = Math.min(Math.max(Number((req.data as { days?: number } | null)?.days) || 30, 1), 92);
+  const from = jstDay(Date.now() - (days - 1) * 86400e3);
+  const aiSnap = await db.collection('costs').where('day', '>=', from).orderBy('day', 'desc').get();
+  const ai = aiSnap.docs.map((d) => {
+    const v = d.data();
+    return { day: v.day as string, calls: v.calls ?? 0, inTok: v.inTok ?? 0, outTok: v.outTok ?? 0, usd: v.usd ?? 0, priced: v.priced !== false };
+  });
+
+  const table = BILLING_TABLE.value().trim();
+  let gcp: { configured: boolean; error?: string; byService: unknown[]; byDay: unknown[] } = { configured: false, byService: [], byDay: [] };
+  if (table) {
+    if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/.test(table)) {
+      gcp = { configured: true, error: 'BILLING_TABLE の形式が正しくありません', byService: [], byDay: [] };
+    } else {
+      const bq = new BigQuery();
+      const net = 'SUM(cost) + SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0))';
+      const where = 'usage_start_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL @days DAY) AND project.id = @project';
+      const opts = { params: { days, project: process.env.GCLOUD_PROJECT ?? '' }, maximumBytesBilled: String(1e9) };
+      try {
+        const [byService] = await bq.query({
+          query: `SELECT service.description AS service, currency, ROUND(${net}, 2) AS cost FROM \`${table}\` WHERE ${where} GROUP BY service, currency ORDER BY cost DESC`,
+          ...opts,
+        });
+        const [byDay] = await bq.query({
+          query: `SELECT FORMAT_TIMESTAMP('%F', usage_start_time, 'Asia/Tokyo') AS day, currency, ROUND(${net}, 2) AS cost FROM \`${table}\` WHERE ${where} GROUP BY day, currency ORDER BY day DESC`,
+          ...opts,
+        });
+        gcp = { configured: true, byService, byDay };
+      } catch (e) {
+        gcp = { configured: true, error: String((e as Error).message ?? e).slice(0, 300), byService: [], byDay: [] };
+      }
+    }
+  }
+  return { days, from, ai, gcp };
+});
+
+/** お問い合わせが届いたら、NOTIFY_TO にメールで知らせる。書き込むのは mailLog だけ（循環しない） */
+export const notifyContact = onDocumentCreated(
+  { document: 'contacts/{id}', maxInstances: 2, concurrency: 1, timeoutSeconds: 30, secrets: [SMTP_URL], retry: false },
+  async (event) => {
+    const v = event.data?.data();
+    if (!v) return;
+    const day = jstDay();
+    const logRef = db.doc(`mailLog/${day}`);
+    const ok = await db.runTransaction(async (tx) => {
+      const n = ((await tx.get(logRef)).get('n') as number | undefined) ?? 0;
+      if (n >= MAIL_DAILY_LIMIT) return false;
+      tx.set(logRef, { day, n: n + 1 }, { merge: true });
+      return true;
+    });
+    if (!ok) return;
+    const purpose: Record<string, string> = {
+      collaboration: 'コラボレーションを希望',
+      correction: '内容の訂正・削除の依頼',
+      bug: '不具合の報告',
+      press: '取材・報道',
+      other: 'そのほか',
+    };
+    const clip = (x: unknown, n: number) => String(x ?? '').replace(/[\r\n]+/g, ' ').slice(0, n);
+    const text = [
+      `種類：${purpose[v.purpose as string] ?? v.purpose}`,
+      `お名前：${clip(v.name, 100)}`,
+      `メール：${clip(v.email, 200)}`,
+      `所属：${clip(v.affiliation, 200)}`,
+      `言語：${clip(v.lang, 5)}`,
+      `利用者ID：${clip(v.uid ?? '（サインインなし）', 60)}`,
+      '',
+      String(v.message ?? '').slice(0, 4000),
+      '',
+      `Firestore：contacts/${event.params.id}`,
+    ].join('\n');
+    const replyTo = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v.email ?? '')) ? String(v.email) : undefined;
+    await createTransport(SMTP_URL.value()).sendMail({
+      from: MAIL_FROM.value(),
+      to: NOTIFY_TO.value(),
+      replyTo,
+      subject: `【未来の教科書】お問い合わせ：${purpose[v.purpose as string] ?? v.purpose}（${clip(v.name, 40)}）`,
+      text,
+    });
   },
 );

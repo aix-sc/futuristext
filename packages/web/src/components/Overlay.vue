@@ -26,6 +26,13 @@ const err = ref('');
 const githubMsg = ref('');
 
 const withLang = (u: string) => u + (u.includes('?') ? '&' : '?') + 'lang=' + lang();
+const upgradeTitle = computed(() =>
+  state.upgradeReason === 'tools'
+    ? L('「ツール」は有償版の機能です', '“Tools” is a paid feature')
+    : state.upgradeReason === 'nopr'
+      ? L('「PRを含めない」は有償版の機能です', '“Exclude PR” is a paid feature')
+      : L('「AIに質問する」は有償版の機能です', '“Ask AI” is a paid feature'),
+);
 const legal = computed(() => ({ terms: withLang(LINKS.terms), privacy: withLang(LINKS.privacy), tokushoho: withLang(LINKS.tokushoho) }));
 
 function openSignin() {
@@ -178,12 +185,12 @@ const identity = computed(() => {
       </template>
 
       <template v-else-if="state.view === 'upgrade'">
-        <h2 class="ft-h">{{ state.upgradeReason === 'tools' ? L('「ツール」は有償版の機能です', '“Tools” is a paid feature') : L('「AIに質問する」は有償版の機能です', '“Ask AI” is a paid feature') }}</h2>
+        <h2 class="ft-h">{{ upgradeTitle }}</h2>
         <template v-if="!state.user">
           <p class="ft-sub">{{ L('まずは無料でサインアップしてください。', 'Please sign up for free first.') }}</p>
           <button class="ft-btn ft-primary" type="button" @click="open('phone')">{{ L('電話番号でサインアップ（無料）', 'Sign up with Phone for free') }}</button>
         </template>
-        <template v-else-if="isMinor()">
+        <template v-else-if="isMinor() && state.upgradeReason === 'ai'">
           <p class="ft-sub">{{ L('AIを使う機能は、18歳以上の方に提供しています。', 'Features that use AI are available to people aged 18 or older.') }}</p>
         </template>
         <template v-else>

@@ -42,6 +42,8 @@ We use the following providers, all in the United States, after checking the per
 
 Data is stored in Google Cloud’s Tokyo region (each provider’s internal processing follows its own policy).
 
+Messages sent through the contact form are forwarded by email to the operator's address (hey@aix.sc) so that we can respond.
+
 ## 5. Security measures
 
 We define who handles which data and check how it is handled; we inform those who handle personal data of their duties; we protect devices that handle personal data; users can read only their own data, and plan and role data can be changed only by our servers; and we take measures after understanding the personal-information laws of the United States, where data is stored.
@@ -72,4 +74,4 @@ We revise this policy as needed and post it in the Service. The revision history
 
 Yusuke Takahashi, sole proprietor (trade name: AERODYNAMIC)
 Our address will be disclosed without delay on request.
-Contact: [contact form](/contact) or y@aix.sc
+Contact: [contact form](/contact) or hey@aix.sc

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
-import { type ConfirmationResult, RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
+import { type ConfirmationResult, RecaptchaVerifier, getAdditionalUserInfo, signInWithPhoneNumber } from 'firebase/auth';
+import { track } from '../firebase';
 import { auth } from '../firebase';
 import { PHONE_COUNTRIES } from '../config';
 import { authErrorText } from '../store';
@@ -47,7 +48,8 @@ async function confirm() {
   error.value = '';
   busy.value = true;
   try {
-    await confirmation.confirm(code.value.trim());
+    const cred = await confirmation.confirm(code.value.trim());
+    track(getAdditionalUserInfo(cred)?.isNewUser ? 'sign_up' : 'login', { method: 'phone' });
     emit('done');
   } catch (e) {
     error.value = authErrorText(e);

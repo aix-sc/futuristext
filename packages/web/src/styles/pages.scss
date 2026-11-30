@@ -1,9 +1,89 @@
-body { margin: 0; background: #fbfcfb; color: #16212b; font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'BIZ UDPGothic', sans-serif; }
-.ft-doc { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; line-height: 1.85; font-size: 15px; }
-.ft-doc h1 { font-family: 'Zen Old Mincho', serif; font-size: 28px; margin: 8px 0 16px; }
-.ft-doc h2 { font-size: 18px; margin: 28px 0 8px; }
-.ft-doc a { color: #c2407c; }
-.ft-doc table { border-collapse: collapse; width: 100%; font-size: 14px; }
-.ft-doc th, .ft-doc td { border: 1px solid #cbd3d7; padding: 8px 10px; text-align: left; vertical-align: top; }
-.ft-doc th { width: 30%; background: #f2f4f3; }
+// 規約などの文書ページとお問い合わせのページ
+:root {
+  --lg-ink: #16212b; --lg-muted: #55626e; --lg-line: #dde3e6; --lg-paper: #fbfcfb; --lg-card: #ffffff;
+  --lg-accent: #c2407c; --lg-soft: #f3f5f4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --lg-ink: #e7ecef; --lg-muted: #a3afb8; --lg-line: #2e3a43; --lg-paper: #11181e; --lg-card: #172028;
+    --lg-accent: #ec7fb0; --lg-soft: #1c262f;
+  }
+}
+
+body { margin: 0; background: var(--lg-paper); color: var(--lg-ink); font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'BIZ UDPGothic', sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--lg-accent); }
+
+.lg-head {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 12px 20px; background: color-mix(in srgb, var(--lg-paper) 88%, transparent); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--lg-line);
+}
+.lg-brand { font-family: 'Zen Old Mincho', serif; font-weight: 600; font-size: 18px; color: var(--lg-ink); text-decoration: none; }
+.lg-nav { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+.lg-nav a { font-size: 13px; padding: 6px 12px; border-radius: 999px; color: var(--lg-muted); text-decoration: none; }
+.lg-nav a:hover { background: var(--lg-soft); }
+.lg-nav a[aria-current='page'] { background: var(--lg-ink); color: var(--lg-paper); }
+@media (max-width: 700px) {
+  .lg-head { gap: 8px 12px; padding: 10px 16px; }
+  .lg-brand { flex: 1; }
+  .lg-nav { order: 3; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .lg-nav::-webkit-scrollbar { display: none; }
+  .lg-nav a { white-space: nowrap; }
+}
+.lg-lang { font-size: 13px; text-decoration: none; border: 1px solid var(--lg-line); border-radius: 999px; padding: 5px 12px; }
+
+.lg-wrap { display: grid; box-sizing: border-box; grid-template-columns: 220px minmax(0, 760px); gap: 48px; justify-content: center; padding: 40px 20px 72px; }
+@media (max-width: 900px) { .lg-wrap { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 24px; } }
+
+.lg-toc { position: sticky; top: 76px; align-self: start; font-size: 13px; max-height: calc(100vh - 100px); overflow: auto; }
+.lg-toc-h { font-weight: 700; color: var(--lg-muted); letter-spacing: .08em; margin: 0 0 8px; font-size: 12px; }
+.lg-toc ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--lg-line); }
+.lg-toc li a { display: block; padding: 5px 0 5px 12px; margin-left: -2px; border-left: 2px solid transparent; color: var(--lg-muted); text-decoration: none; line-height: 1.5; }
+.lg-toc li a:hover { color: var(--lg-ink); border-left-color: var(--lg-accent); }
+@media (max-width: 900px) {
+  .lg-toc { position: static; max-height: none; background: var(--lg-card); border: 1px solid var(--lg-line); border-radius: 12px; padding: 14px 16px; margin-bottom: 28px; }
+}
+
+.ft-doc { line-height: 1.95; font-size: 15.5px; letter-spacing: .01em; }
+.ft-doc h1 { font-family: 'Zen Old Mincho', serif; font-weight: 600; font-size: clamp(26px, 4vw, 34px); line-height: 1.4; margin: 0 0 6px; }
+.ft-doc h1 + p:not(.lg-meta), .ft-doc .lg-meta + p { color: var(--lg-muted); font-size: 14px; }
+.lg-meta { font-size: 12.5px; color: var(--lg-muted); margin: 0 0 28px; padding-bottom: 20px; border-bottom: 1px solid var(--lg-line); }
+.ft-doc h2 {
+  position: relative; font-size: 19px; line-height: 1.5; margin: 44px 0 12px; padding-top: 4px; scroll-margin-top: 80px;
+}
+.ft-doc h2::before { content: ''; display: block; width: 28px; height: 3px; border-radius: 2px; background: var(--lg-accent); margin-bottom: 12px; }
+.ft-doc h3 { font-size: 16px; margin: 28px 0 8px; }
+.lg-anchor { margin-left: 8px; font-weight: 400; color: var(--lg-line); text-decoration: none; opacity: 0; transition: opacity .15s; }
+.ft-doc h2:hover .lg-anchor, .lg-anchor:focus { opacity: 1; color: var(--lg-muted); }
+.ft-doc p { margin: 0 0 14px; }
+.ft-doc ol, .ft-doc ul { padding-left: 1.5em; margin: 0 0 16px; }
+.ft-doc li { margin: 6px 0; }
+.ft-doc li::marker { color: var(--lg-muted); }
+.ft-doc strong { font-weight: 700; }
+.ft-doc code { font-size: .9em; background: var(--lg-soft); padding: .1em .4em; border-radius: 4px; }
+.ft-doc blockquote { margin: 16px 0; padding: 12px 16px; background: var(--lg-soft); border-left: 3px solid var(--lg-accent); border-radius: 0 8px 8px 0; color: var(--lg-muted); }
+.ft-doc hr { border: 0; border-top: 1px solid var(--lg-line); margin: 32px 0; }
+
+.lg-table { overflow-x: auto; margin: 12px 0 20px; border: 1px solid var(--lg-line); border-radius: 12px; background: var(--lg-card); }
+.ft-doc table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 1.75; }
+.ft-doc th, .ft-doc td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--lg-line); overflow-wrap: anywhere; }
+.ft-doc tr:last-child td { border-bottom: 0; }
+.ft-doc thead th { background: var(--lg-soft); font-size: 13px; color: var(--lg-muted); }
+.ft-doc tbody td:first-child { font-weight: 700; white-space: nowrap; width: 1%; }
+@media (max-width: 600px) {
+  .ft-doc th, .ft-doc td { padding: 10px 12px; }
+  .ft-doc tbody td:first-child { white-space: normal; width: 32%; }
+}
+
+.lg-loading { color: var(--lg-muted); }
+.lg-foot { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; font-size: 12.5px; color: var(--lg-muted); padding: 24px 20px 40px; border-top: 1px solid var(--lg-line); }
+
+// お問い合わせのページ（以前の .ft-back を残す）
 .ft-back { font-size: 13px; }
+
+@media print {
+  .lg-head, .lg-toc, .lg-foot, .lg-anchor { display: none !important; }
+  .lg-wrap { display: block; padding: 0; }
+  body { background: #fff; color: #000; }
+  .ft-doc { font-size: 11pt; }
+}

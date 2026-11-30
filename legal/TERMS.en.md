@@ -76,4 +76,4 @@ These Terms are governed by Japanese law. The Tokyo District Court has exclusive
 ## Operator and contact
 
 Yusuke Takahashi, sole proprietor (trade name: AERODYNAMIC)
-Contact: [contact form](/contact) or y@aix.sc
+Contact: [contact form](/contact) or hey@aix.sc

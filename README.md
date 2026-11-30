@@ -10,8 +10,11 @@ https://textbook.aix.sc/ で公開する「未来の教科書」のリポジト�
 | `packages/web/src/layer.ts` | 本体に重ねる層：サインアップ・サインイン・オンボーディング・有償版の判定・ダッシュボード（Vue 3 + TypeScript） |
 | `packages/web/src/pages/` | `/contact`（お問い合わせ）と `/terms` `/privacy` `/tokushoho`（規約など） |
 | `legal/` | 利用規約・個人情報保護方針・特定商取引法に基づく表示（Markdown、日英）。公開ページは GitHub のこのファイルを読み込んで表示する |
-| `functions/` | Cloud Functions：`ask`（AI）、`checkSponsor`（GitHub Sponsors の確認）、`setPartnerRoles`（提携先の権限） |
-| `firestore.rules` | 利用者は自分のプロフィールだけを読み書き。有償版・権限はサーバーだけが書く |
+| `packages/web/src/appdb.ts` | 本体の共有データベース（claude.ai の `db`）を Firestore の `app_*` に置き換える |
+| `functions/` | Cloud Functions：`ask`（AI・利用量と費用の記録）、`checkSponsor`（GitHub Sponsors の確認）、`setPartnerRoles`（提携先の権限）、`adminCosts`（管理画面の費用）、`notifyContact`（お問い合わせをメールで通知） |
+| `functions/scripts/import-claude-db.mjs` | claude.ai のデータベースから書き出した JSON を Firestore に移す |
+| `firestore.rules` | 利用者は自分のプロフィールだけを読み書き。有償版・権限・費用はサーバーだけが書く |
+| `docs/SETUP.md` | はじめての準備（コンソールでの設定）の詳しい手順 |
 
 UI は Vuetify を使わず、Vue 3 + SCSS で書いています。Vuetify の全体リセットの CSS が、教科書の本体のデザインを崩すためです。
 
@@ -25,28 +28,21 @@ node packages/web/scripts/sanitize-app.mjs <アーティファクトからダウ
 
 ## はじめての準備（Firebase コンソール）
 
-1. プロジェクト `futuristext-prod` を作り、Blaze プランにする。**最初に予算アラート（予測値の通知あり）を設定し、通知が届くことを確かめる。**
-2. Firestore を `asia-northeast1`（東京）で作る。
-3. Authentication のログイン方法で、電話番号・メールリンク（パスワードなし）・Google・GitHub を有効にする。GitHub は GitHub の OAuth App を作って Client ID / Secret を入れる。
-4. Authentication の設定 → SMS region policy を「許可」にし、`src/config.ts` の `PHONE_COUNTRIES` と同じ国（JP・ID・TH・MY・SG・US/CA）だけにする。
-5. 承認済みドメインに `textbook.aix.sc` を足す。Hosting のカスタムドメインに `textbook.aix.sc` を足し、表示された DNS レコードをムームーDNS に登録する。
-6. ウェブアプリを登録し、表示された設定を `packages/web/.env.production` に書く（`.env.example` を参照。Web の apiKey は公開前提の値）。Google アナリティクスを有効にする場合は measurementId も。
-7. シークレットを登録する：
+手順の詳細は [docs/SETUP.md](docs/SETUP.md) にあります。順番は次のとおりです。
 
-```
-firebase functions:secrets:set ANTHROPIC_API_KEY
-firebase functions:secrets:set GEMINI_API_KEY
-firebase functions:secrets:set GITHUB_SPONSORS_TOKEN
-```
-
-`GEMINI_API_KEY` は Gemini に切り替えるとき以外は空の値でかまいません。`GITHUB_SPONSORS_TOKEN` は、支援を受ける GitHub アカウント（aerodynamics）本人のトークンです（`isSponsoringViewer` を使うため）。
-
-8. ログの取り込みと保持を絞る：
-
-```
-gcloud logging sinks update _Default --log-filter='severity >= WARNING' --project=futuristext-prod
-gcloud logging buckets update _Default --location=global --retention-days=7 --project=futuristext-prod
-```
+1. プロジェクト `futuristext-prod` を作る（Google アナリティクスもオン）
+2. Blaze プランにする
+3. **予算アラートを設定し、通知が届くことを確かめる（最初に必ず）**
+4. ログの取り込みと保持を絞る
+5. Firestore を東京（`asia-northeast1`）に作る
+6. Authentication：電話番号・メールリンク・Google・GitHub、SMS を送る国の絞り込み、承認済みドメイン
+7. ウェブアプリを登録し、`packages/web/.env.production` を書く
+8. Google アナリティクス（GA4）の設定
+9. シークレット：`ANTHROPIC_API_KEY`・`GEMINI_API_KEY`・`GITHUB_SPONSORS_TOKEN`・`SMTP_URL`
+10. 関数の設定値：`functions/.env.futuristext-prod`
+11. 請求データを BigQuery へ（管理画面の費用）
+12. カスタムドメイン `textbook.aix.sc`（ムームーDNS）
+13. claude.ai のデータを移す（任意）
 
 ## 開発とデプロイ
 

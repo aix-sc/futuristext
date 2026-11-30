@@ -42,8 +42,49 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
-    // AI の利用回数などはサーバーだけが読み書きする
+    // AI の利用回数・費用の集計・メール送信の記録はサーバーだけが読み書きする（管理画面は Cloud Functions 経由で読む）
     match /usage/{id} { allow read, write: if false; }
+    match /costs/{id} { allow read, write: if false; }
+    match /mailLog/{id} { allow read, write: if false; }
+
+    // 教科書の本体が使うデータ（claude.ai から移したもの）。本体の collection 名に app_ を付けて置く。
+    //   _uid … 書いた人（層が自動で付ける）。本人は自分の書いたものを直せる・消せる
+    //   誰でも読める：added（再検索で追加した出来事）・stories・presets・reviews
+    //   投稿は誰でも読める種類だけ公開：requests の type=='idea'、feedback の kind=='vote'
+    //   それ以外（依頼・評価・通知の宛先など）は管理者と本人だけ
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'y@aix.sc' && request.auth.token.email_verified == true;
+    }
+    function owns() { return signedIn() && resource.data._uid == request.auth.uid; }
+    function stampsSelf() { return signedIn() && request.resource.data._uid == request.auth.uid; }
+    function smallDoc() { return request.resource.data.size() <= 40; }
+    match /app_added/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /app_stories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /app_presets/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /app_reviews/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /app_requests/{id} {
+      allow read: if isAdmin() || resource.data.type == 'idea' || owns();
+      allow create: if isAdmin() || (stampsSelf() && smallDoc());
+      allow update: if isAdmin() || (owns() && stampsSelf());
+      allow delete: if isAdmin() || owns();
+    }
+    match /app_feedback/{id} {
+      allow read: if isAdmin() || resource.data.kind == 'vote' || owns();
+      allow create: if isAdmin() || (stampsSelf() && smallDoc()
+        && (request.resource.data.get('kind', '') != 'vote' || id == 'vote_' + request.auth.uid + '_' + request.resource.data.idea));
+      allow update: if isAdmin() || (owns() && stampsSelf());
+      allow delete: if isAdmin() || owns();
+    }
+    // 更新のお知らせの宛先（メールアドレス）。文書の id は本人の uid
+    match /app_contacts/{uid} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow write: if isAdmin() || (isSelf(uid) && (request.method == 'delete' || stampsSelf()));
+    }
+    match /app_collreq/{uid} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow write: if isAdmin() || (isSelf(uid) && (request.method == 'delete' || stampsSelf()));
+    }
+    match /app_notices/{id} { allow read, write: if isAdmin(); }
     match /{document=**} { allow read, write: if false; }
   }
 }

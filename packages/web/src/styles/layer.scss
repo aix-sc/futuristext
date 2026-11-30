@@ -12,7 +12,9 @@ html:not(.ft-admin) {
 // 「申請」タブは、提携先（A〜D）と管理者だけに「ダッシュボード」として見せる
 html:not(.ft-admin):not(.ft-partner) #ptAdd { display: none !important; }
 // 有償版の機能には鍵の印
-html:not(.ft-paid) #ptTools::after { content: ' ⦿'; font-size: .7em; opacity: .6; }
+html:not(.ft-paid) #ptTools::after,
+html:not(.ft-paid) .pr-opt > span::after { content: ' ⦿'; font-size: .7em; opacity: .6; }
+html:not(.ft-paid) .pr-opt { cursor: pointer; }
 
 #ft-layer {
   font-family: var(--f-body, -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif);
@@ -163,5 +165,15 @@ html:not(.ft-paid) #ptTools::after { content: ' ⦿'; font-size: .7em; opacity: 
 .ft-dash-card { border-left: 4px solid $accent; padding: 8px 12px; margin: 10px 0; background: rgba(0, 0, 0, .02); }
 .ft-dash-k { font-weight: 700; margin: 0; }
 .ft-dash-admin { margin-top: 20px; border-top: 1px solid $line; padding-top: 8px; }
+.ft-costs-bar { align-items: center; margin: 4px 0 8px; .ft-btn { margin-top: 0; } }
+.ft-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 8px 0; }
+.ft-kpi { border: 1px solid $line; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.ft-kpi-k { font-size: 12px; color: $muted; }
+.ft-kpi-v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ft-kpi-s { font-size: 11px; color: $muted; }
+.ft-tbl { overflow-x: auto; margin: 10px 0; }
+.ft-tbl table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.ft-tbl th, .ft-tbl td { border-bottom: 1px solid $line; padding: 5px 8px; text-align: left; white-space: nowrap; }
+.ft-tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
 
 #ft-recaptcha { height: 0; }

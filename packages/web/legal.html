@@ -4,6 +4,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>未来の教科書 / FuturisText</title>
 <link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@600&family=Noto+Sans+JP:wght@400;700&display=swap">
 </head>
-<body><main id="doc" class="ft-doc"><p>読み込み中… / Loading…</p></main><script type="module" src="/src/pages/legal.ts"></script></body>
+<body class="ft-legal">
+<header class="lg-head"><a class="lg-brand" href="/" id="brand">未来の教科書</a><nav class="lg-nav" id="nav" aria-label="文書"></nav><a class="lg-lang" id="langSw" href="#">English</a></header>
+<div class="lg-wrap">
+  <aside class="lg-toc" id="toc" aria-label="目次"></aside>
+  <main id="doc" class="ft-doc"><p class="lg-loading">読み込み中… / Loading…</p></main>
+</div>
+<footer class="lg-foot" id="foot"></footer>
+<script type="module" src="/src/pages/legal.ts"></script>
+</body>
 </html>

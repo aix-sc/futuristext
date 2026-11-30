@@ -15,7 +15,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { auth, db, fns } from './firebase';
+import { auth, db, fns, track } from './firebase';
 import { ADMIN_EMAIL } from './config';
 import { ADULT_AGE, ageOn } from './age';
 import { L } from './i18n';
@@ -43,7 +43,7 @@ export const state = reactive({
   user: null as User | null,
   profile: null as Profile | null,
   view: 'none' as View,
-  upgradeReason: '' as '' | 'tools' | 'ai',
+  upgradeReason: '' as '' | 'tools' | 'ai' | 'nopr',
   notice: '',
   busy: false,
   error: '',
@@ -89,6 +89,8 @@ const store = {
 export function open(view: View): void {
   state.error = '';
   state.view = view;
+  if (view === 'cta') track('cta_view');
+  if (view === 'upgrade') track('upgrade_view', { reason: state.upgradeReason || 'none' });
 }
 export function close(): void {
   if (state.view === 'cta') state.ctaClosedAt = Date.now();
@@ -147,6 +149,7 @@ async function completeEmailLink(): Promise<void> {
         { email, emailMethod: 'email', onboardStage: 'done', onboardedAt: serverTimestamp(), updatedAt: serverTimestamp() },
         { merge: true },
       );
+      track('onboarding_complete', { method: 'email' });
       state.notice = L('メールアドレスを確認しました。サインアップが完了しました。', 'Your email is confirmed. Sign-up is complete.');
       state.view = 'notice';
     } else if (mode === 'link') {
@@ -157,6 +160,7 @@ async function completeEmailLink(): Promise<void> {
       state.view = 'notice';
     } else {
       await signInWithEmailLink(auth, email, href);
+      track('login', { method: 'email_link' });
     }
   } catch (e) {
     state.notice = authErrorText(e);
@@ -257,6 +261,7 @@ export async function linkGoogle(): Promise<string> {
 
 export async function signInGoogle(): Promise<void> {
   await signInWithPopup(auth, new GoogleAuthProvider());
+  track('login', { method: 'google' });
 }
 
 export async function linkGithubAndCheck(): Promise<string> {
@@ -264,6 +269,7 @@ export async function linkGithubAndCheck(): Promise<string> {
   const has = state.user.providerData.some((p) => p.providerId === 'github.com');
   if (!has) await linkWithPopup(state.user, new GithubAuthProvider());
   const r = await httpsCallable<unknown, { plan: string; githubLogin: string | null }>(fns, 'checkSponsor')();
+  track('sponsor_check', { plan: r.data.plan });
   return r.data.plan;
 }
 

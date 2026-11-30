@@ -8,7 +8,7 @@ Effective: 1 December 2026 (the Japanese version prevails)
 | Person responsible | Yusuke Takahashi |
 | Address | Disclosed without delay on request |
 | Phone | Disclosed without delay on request |
-| Email | y@aix.sc |
+| Email | hey@aix.sc |
 | Price | The amount shown for each tier on GitHub Sponsors (https://github.com/sponsors/aerodynamics) |
 | Other charges | Internet and SMS charges (paid by the user) |
 | Payment method | As set by GitHub Sponsors |

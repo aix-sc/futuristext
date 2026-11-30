@@ -8,7 +8,7 @@
 | 運営責任者 | 高橋雄介 |
 | 所在地 | ご請求があれば遅滞なく開示します |
 | 電話番号 | ご請求があれば遅滞なく開示します |
-| メールアドレス | y@aix.sc |
+| メールアドレス | hey@aix.sc |
 | 販売価格 | GitHub Sponsors（https://github.com/sponsors/aerodynamics ）の各支援プランに表示する金額 |
 | 商品代金以外に必要な料金 | インターネット接続の通信料、SMS 受信の通信料（利用者のご負担） |
 | 支払方法 | GitHub Sponsors が定める方法 |

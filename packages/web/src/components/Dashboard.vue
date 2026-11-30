@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue';
 import { httpsCallable } from 'firebase/functions';
 import { fns } from '../firebase';
 import { isAdmin, partnerRoles } from '../store';
+import AdminCosts from './AdminCosts.vue';
 import { L } from '../i18n';
 
 const ROLES: Record<string, [string, string, string, string]> = {
@@ -37,12 +38,14 @@ async function grant() {
 <template>
   <div class="ft-dash">
     <h3>{{ L('ダッシュボード', 'Dashboard') }}</h3>
-    <p class="ft-small">{{ L('提携の方法ごとの利用状況です。集計は準備中で、まずは月ごとにご報告します。', 'Usage for each partnership option. Live figures are in preparation; we report monthly for now.') }}</p>
+    <p class="ft-small">{{ L('提携の方法ごとの利用状況です。画面での集計は準備中で、それまでは Google アナリティクスの集計をもとに月ごとにご報告します。', 'Usage for each partnership option. On-screen figures are in preparation; until then we report monthly from Google Analytics.') }}</p>
     <div v-for="r in partnerRoles()" :key="r" class="ft-dash-card">
       <p class="ft-dash-k">{{ L(ROLES[r]?.[0] ?? r, ROLES[r]?.[1] ?? r) }}</p>
       <p class="ft-small">{{ L(ROLES[r]?.[2] ?? '', ROLES[r]?.[3] ?? '') }}：{{ L('準備中', 'in preparation') }}</p>
     </div>
     <p v-if="!partnerRoles().length && !isAdmin()" class="ft-small">{{ L('提携の権限はまだありません。', 'No partnership roles yet.') }}</p>
+
+    <AdminCosts v-if="isAdmin()" class="ft-dash-admin" />
 
     <form v-if="isAdmin()" class="ft-form ft-dash-admin" @submit.prevent="grant">
       <h4>{{ L('提携先アカウントの権限（管理者）', 'Partner roles (admin)') }}</h4>

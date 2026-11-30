@@ -2,13 +2,15 @@
  * 教科書の本体（app/mirai.html）の上に重ねる層。
  * - 本体が claude.ai で使っていた window.claude.use(...) を、Firebase の実装に差し替える
  * - サインアップの案内・電話番号認証・オンボーディング・サインイン・アカウント
- * - 「ツール」と「AIに質問する」を有償版に限る。「申請」タブを提携先のダッシュボードにする
+ * - 「ツール」「AIに質問する」「PRを含めない」を有償版に限る。「申請」タブを提携先のダッシュボードにする
+ * - 共有データベースは Firestore（appdb.ts）。claude.ai から移した出来事・評価・アイディアなどを読み書きする
  */
 import { createApp, watch } from 'vue';
 import { httpsCallable } from 'firebase/functions';
 import Overlay from './components/Overlay.vue';
 import Dashboard from './components/Dashboard.vue';
-import { auth, fns } from './firebase';
+import { auth, fns, track } from './firebase';
+import { appDb } from './appdb';
 import { CTA_DELAY_MS, CTA_RESHOW_MS, LINKS } from './config';
 import { initAuth, isAdmin, isMinor, isOnboarded, isPaid, open, partnerRoles, state, whenReady } from './store';
 import { L, lang } from './i18n';
@@ -24,8 +26,9 @@ const resolve: Resolver = (n, v) => w.__ftResolve?.(n, v);
 
 /* ───────── window.claude の差し替え ───────── */
 
-// claude.ai の共有データベース・コネクタ・アセットは公開版では使わない（本体は null を受けて機能を隠す）
-resolve('db', null);
+// 共有データベースは Firestore に置き換える。コネクタ（Google Sheets・Gmail・アプリ内ブラウザ）と
+// アセットは claude.ai だけの機能なので、公開版では使わない（本体は null を受けて機能を隠す）
+resolve('db', appDb);
 resolve('mcp', null);
 resolve('assets', null);
 
@@ -66,6 +69,7 @@ function gate(): void {
   }
 }
 async function ask(input: unknown, json: boolean): Promise<string> {
+  track('ask_ai', { json });
   try {
     const r = await httpsCallable<{ input: unknown; json: boolean }, { text: string }>(fns, 'ask', { timeout: 70000 })({ input, json });
     return r.data.text;
@@ -133,6 +137,19 @@ function applyClasses(): void {
       /* 本体の変数が無い */
     }
   }
+  if (!isPaid()) resetNoPr();
+}
+
+/** 「PRを含めない」は有償版だけ。無償版では、以前の設定が残っていても PR を含める状態に戻す */
+function resetNoPr(): void {
+  try {
+    (0, eval)(
+      'if(typeof NO_PR!=="undefined"&&NO_PR){NO_PR=false;try{localStorage.setItem("mirai.noPR","0")}catch(e){}' +
+        'document.querySelectorAll("input.noPR").forEach(function(x){x.checked=false});typeof update==="function"&&update();}',
+    );
+  } catch {
+    /* 本体の変数が無い */
+  }
 }
 
 let dashApp: ReturnType<typeof createApp> | null = null;
@@ -157,6 +174,15 @@ function maybeShowCta(): void {
 function onClickCapture(ev: MouseEvent): void {
   const t = ev.target as Element | null;
   if (!t || t.closest('#ft-layer')) return;
+  if (t.closest('.pr-opt') && !isPaid()) {
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    state.upgradeReason = 'nopr';
+    open('upgrade');
+    return;
+  }
+  if (t.closest('.pr-opt')) track('exclude_pr_toggle');
+  if (t.closest('#ptTools')) track('tools_open', { paid: isPaid() });
   if (t.closest('#ptTools') && !isPaid()) {
     ev.preventDefault();
     ev.stopImmediatePropagation();

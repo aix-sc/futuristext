@@ -9,3 +9,6 @@ functions/lib/
 __pycache__/
 .yarn/*
 !.yarn/releases
+functions/.env.*
+!functions/.env.example
+migration/

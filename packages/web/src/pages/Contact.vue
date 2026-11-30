@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { auth, db, track } from '../firebase';
 import { L, lang } from '../i18n';
 
 const PURPOSES = [
@@ -41,9 +41,10 @@ async function submit() {
       uid: auth.currentUser?.uid ?? null,
       createdAt: serverTimestamp(),
     });
+    track('contact_submit', { purpose: f.purpose });
     done.value = true;
   } catch {
-    err.value = L('送信できませんでした。y@aix.sc までメールでご連絡ください。', 'Could not send. Please email y@aix.sc instead.');
+    err.value = L('送信できませんでした。hey@aix.sc までメールでご連絡ください。', 'Could not send. Please email hey@aix.sc instead.');
   } finally {
     busy.value = false;
   }
