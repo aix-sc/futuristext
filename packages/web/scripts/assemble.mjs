@@ -28,9 +28,15 @@ if (/PW_HASH="[0-9a-f]{64}"/.test(app)) fail('app/mirai.html still has the passw
 const head = app.indexOf('<head>');
 const firstScript = app.indexOf('<script');
 if (head < 0 || firstScript < 0 || firstScript < head) fail('unexpected app/mirai.html structure');
-// 読み込み中に旧レイアウト（v1）が一瞬見えないよう、v2 の配置が済むまで本体を隠す。
+// 公開版は v2 だけにする（v1 は使わない）。以前 v1 を選んでいた人も v2 で開く
+const uiInit = 'let UI="v2"; try{ if(localStorage.getItem("mirai.ui")==="v1") UI="v1"; }catch(e){}';
+const uiApply = 'function apply(ui){ UI=ui;';
+if (app.split(uiInit).length !== 2 || app.split(uiApply).length !== 2) fail('the v1/v2 switch was not found exactly once');
+app = app.replace(uiInit, 'let UI="v2";').replace(uiApply, 'function apply(ui){ ui="v2"; UI=ui;');
+
+// 読み込み中に旧レイアウトが一瞬見えないよう、v2 の配置が済むまで本体を隠す。
 // 隠しているあいだは、ヘッダーと同じ AIx のロゴ（32px）を中央に小さく出す。
-// v1 を選んでいる人は隠さない。万一 v2 の処理が動かなくても 15 秒で表示する。
+// 万一 v2 の処理が動かなくても 15 秒で表示する。
 const logoStart = app.indexOf('<svg class="logo"');
 const logoEnd = logoStart < 0 ? -1 : app.indexOf('</svg>', logoStart);
 if (logoStart < 0 || logoEnd < 0) fail('the AIx logo (svg.logo) was not found');
@@ -39,8 +45,8 @@ const boot =
   '<style>html.ft-boot body{opacity:0}html.ft-boot{background:#fbfcfb}' +
   'html.ft-boot::after{content:"";position:fixed;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);' +
   `border-radius:8px;background:url("${logoUri}") center/contain no-repeat}</style>` +
-  '<script>(function(){var d=document.documentElement,v1=false;try{v1=localStorage.getItem("mirai.ui")==="v1";}catch(e){}' +
-  'if(!v1){d.classList.add("ft-boot");setTimeout(function(){d.classList.remove("ft-boot");},15000);}})();</script>';
+  '<script>(function(){var d=document.documentElement;d.classList.add("ft-boot");' +
+  'setTimeout(function(){d.classList.remove("ft-boot");},15000);})();</script>';
 const reveal = /\n  apply\(UI\);\n\}\)\(\);/g;
 if ((app.match(reveal) ?? []).length !== 1) fail('the v2 layout hook (apply(UI)) was not found exactly once');
 app = app.replace(reveal, '\n  apply(UI); document.documentElement.classList.remove("ft-boot");\n})();');

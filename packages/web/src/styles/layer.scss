@@ -5,6 +5,9 @@ $accent: var(--accent, #c2407c);
 $muted: var(--muted, #4a5866);
 $line: var(--line, #cbd3d7);
 
+// 公開版は v2 だけなので、v1／v2 の切り替えは出さない
+#mUi { display: none !important; }
+
 // 管理者用のタブは、公開版では管理者だけに見せる
 html:not(.ft-admin) {
   #ptRes, #ptHist, #ptCost, #ptReq, #ptDesign, #ptLock, .ptabs .ptsep { display: none !important; }
