@@ -155,6 +155,8 @@ async function completeEmailLink(): Promise<void> {
     return;
   }
   try {
+    // サインインの状態は、ページを開いた直後にはまだ復元されていない。復元を待ってから、電話番号のアカウントに結びつける
+    await auth.authStateReady();
     if (mode === 'link' && auth.currentUser) {
       await linkWithCredential(auth.currentUser, EmailAuthProvider.credentialWithLink(email, href));
       await auth.currentUser.reload();
