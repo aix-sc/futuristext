@@ -7,15 +7,18 @@ import { authErrorText, linkGoogle, saveProfile, sendEmailLink, state, switchToL
 import { track } from '../firebase';
 import { L, lang } from '../i18n';
 
+// 「入力をやり直す」で戻ってきたときなど、保存済みのプロフィールがあれば、その内容を入れておく
+const saved = (state.profile ?? {}) as Record<string, unknown>;
+const str = (k: string): string => (typeof saved[k] === 'string' ? (saved[k] as string) : '');
 const f = reactive({
-  attribute: '',
-  affiliation: '',
-  birthdate: '',
-  source: '',
-  sourceNote: '',
-  method: 'email' as 'email' | 'google',
-  email: '',
-  parentalConsent: false,
+  attribute: str('attribute'),
+  affiliation: str('affiliation'),
+  birthdate: str('birthdate'),
+  source: str('source'),
+  sourceNote: str('sourceNote'),
+  method: (saved.emailMethod === 'google' ? 'google' : 'email') as 'email' | 'google',
+  email: saved.emailMethod === 'google' ? '' : str('email'),
+  parentalConsent: saved.parentalConsent === true,
 });
 const busy = ref(false);
 const error = ref('');
