@@ -1,0 +1,273 @@
+import { reactive } from 'vue';
+import {
+  EmailAuthProvider,
+  GithubAuthProvider,
+  GoogleAuthProvider,
+  type User,
+  isSignInWithEmailLink,
+  linkWithCredential,
+  linkWithPopup,
+  onAuthStateChanged,
+  sendSignInLinkToEmail,
+  signInWithEmailLink,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
+import { auth, db, fns } from './firebase';
+import { ADMIN_EMAIL } from './config';
+import { ADULT_AGE, ageOn } from './age';
+import { L } from './i18n';
+
+export type View = 'none' | 'cta' | 'phone' | 'onboard' | 'emailWait' | 'signin' | 'account' | 'upgrade' | 'notice';
+
+export interface Profile {
+  attribute?: string;
+  affiliation?: string;
+  birthdate?: string;
+  source?: string;
+  sourceNote?: string;
+  email?: string;
+  emailMethod?: 'email' | 'google';
+  parentalConsent?: boolean;
+  onboardStage?: string;
+  onboardedAt?: unknown;
+  plan?: 'free' | 'paid';
+  roles?: string[];
+  githubLogin?: string | null;
+}
+
+export const state = reactive({
+  ready: false,
+  user: null as User | null,
+  profile: null as Profile | null,
+  view: 'none' as View,
+  upgradeReason: '' as '' | 'tools' | 'ai',
+  notice: '',
+  busy: false,
+  error: '',
+  ctaClosedAt: 0,
+});
+
+export const isAdmin = (): boolean =>
+  !!state.user && state.user.emailVerified && state.user.email === ADMIN_EMAIL;
+export const isOnboarded = (): boolean => !!state.profile?.onboardedAt;
+export const isPaid = (): boolean => isAdmin() || state.profile?.plan === 'paid';
+export const isMinor = (): boolean => {
+  const a = ageOn(state.profile?.birthdate);
+  return a === null || a < ADULT_AGE;
+};
+export const partnerRoles = (): string[] => state.profile?.roles ?? [];
+
+const EMAIL_KEY = 'ft.emailForSignIn';
+const MODE_KEY = 'ft.emailLinkMode';
+const store = {
+  get: (k: string) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k: string, v: string) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      /* プライベートウィンドウなど */
+    }
+  },
+  del: (k: string) => {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      /* 同上 */
+    }
+  },
+};
+
+export function open(view: View): void {
+  state.error = '';
+  state.view = view;
+}
+export function close(): void {
+  if (state.view === 'cta') state.ctaClosedAt = Date.now();
+  state.view = 'none';
+  state.error = '';
+}
+
+export function authErrorText(e: unknown): string {
+  const code = (e as { code?: string })?.code ?? '';
+  const m: Record<string, [string, string]> = {
+    'auth/invalid-phone-number': ['電話番号の形式が正しくありません。', 'The phone number is not valid.'],
+    'auth/invalid-verification-code': ['確認コードが正しくありません。', 'The verification code is not correct.'],
+    'auth/code-expired': ['確認コードの有効期限が切れました。もう一度お試しください。', 'The code expired. Please try again.'],
+    'auth/too-many-requests': ['試行回数が多すぎます。しばらくしてからお試しください。', 'Too many attempts. Please try again later.'],
+    'auth/credential-already-in-use': ['このアカウントは、すでに別の利用者に使われています。', 'This account is already linked to another user.'],
+    'auth/email-already-in-use': ['このメールアドレスは、すでに別のアカウントで使われています。', 'This email is already used by another account.'],
+    'auth/popup-closed-by-user': ['画面が閉じられました。もう一度お試しください。', 'The window was closed. Please try again.'],
+    'auth/operation-not-allowed': ['このサインイン方法は、まだ有効になっていません。', 'This sign-in method is not enabled yet.'],
+    'auth/quota-exceeded': ['いまSMSを送れません。しばらくしてからお試しください。', 'SMS cannot be sent right now. Please try later.'],
+  };
+  const t = m[code];
+  return t ? L(t[0], t[1]) : L('うまくいきませんでした。もう一度お試しください。', 'Something went wrong. Please try again.') + (code ? ` (${code})` : '');
+}
+
+let unsubProfile: (() => void) | null = null;
+const readyWaiters: (() => void)[] = [];
+export const whenReady = (): Promise<void> =>
+  state.ready ? Promise.resolve() : new Promise((r) => readyWaiters.push(r));
+
+/** サインアップの途中で送ったメールのリンク、またはサインインのメールのリンクから戻ったとき */
+async function completeEmailLink(): Promise<void> {
+  const href = location.href;
+  if (!isSignInWithEmailLink(auth, href)) return;
+  const email = store.get(EMAIL_KEY);
+  const mode = store.get(MODE_KEY) ?? 'signin';
+  const clean = () => {
+    const u = new URL(location.href);
+    ['apiKey', 'oobCode', 'mode', 'lang', 'continueUrl', 'ft'].forEach((k) => u.searchParams.delete(k));
+    history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+  };
+  if (!email) {
+    clean();
+    state.notice = L(
+      'メールのリンクは、手続きを始めた端末・ブラウザで開いてください。',
+      'Please open the email link on the same device and browser where you started.',
+    );
+    state.view = 'notice';
+    return;
+  }
+  try {
+    if (mode === 'link' && auth.currentUser) {
+      await linkWithCredential(auth.currentUser, EmailAuthProvider.credentialWithLink(email, href));
+      await auth.currentUser.reload();
+      await setDoc(
+        doc(db, 'users', auth.currentUser.uid),
+        { email, emailMethod: 'email', onboardStage: 'done', onboardedAt: serverTimestamp(), updatedAt: serverTimestamp() },
+        { merge: true },
+      );
+      state.notice = L('メールアドレスを確認しました。サインアップが完了しました。', 'Your email is confirmed. Sign-up is complete.');
+      state.view = 'notice';
+    } else if (mode === 'link') {
+      state.notice = L(
+        'サインアップを始めた端末・ブラウザで、電話番号でサインインしてから、もう一度メールのリンクを開いてください。',
+        'Sign in with your phone on the device where you started, then open the email link again.',
+      );
+      state.view = 'notice';
+    } else {
+      await signInWithEmailLink(auth, email, href);
+    }
+  } catch (e) {
+    state.notice = authErrorText(e);
+    state.view = 'notice';
+  } finally {
+    store.del(EMAIL_KEY);
+    store.del(MODE_KEY);
+    clean();
+  }
+}
+
+/** メールやGoogleでサインインしたのに、電話番号で作ったアカウントが無い（＝新しい空のアカウント）ときは取り消す */
+async function rejectOrphan(u: User): Promise<boolean> {
+  const hasPhone = u.providerData.some((p) => p.providerId === 'phone');
+  if (hasPhone) return false;
+  const snap = await getDoc(doc(db, 'users', u.uid));
+  if (snap.exists() && snap.get('onboardedAt')) return false;
+  try {
+    await u.delete();
+  } catch {
+    await signOut(auth);
+  }
+  state.notice = L(
+    'このメールアドレス（またはGoogleアカウント）に結びついたアカウントは見つかりませんでした。はじめての方は、電話番号でサインアップしてください。',
+    'No account is linked to this email (or Google account). If you are new, please sign up with your phone number.',
+  );
+  state.view = 'notice';
+  return true;
+}
+
+export function initAuth(): void {
+  completeEmailLink().finally(() => {
+    onAuthStateChanged(auth, async (u) => {
+      unsubProfile?.();
+      unsubProfile = null;
+      state.user = u;
+      state.profile = null;
+      if (u) {
+        if (await rejectOrphan(u)) return;
+        await new Promise<void>((resolve) => {
+          let first = true;
+          unsubProfile = onSnapshot(
+            doc(db, 'users', u.uid),
+            (snap) => {
+              state.profile = (snap.exists() ? snap.data() : {}) as Profile;
+              if (first) {
+                first = false;
+                resolve();
+              }
+            },
+            () => resolve(),
+          );
+        });
+        if (!isOnboarded() && state.view !== 'notice') {
+          state.view = (state.profile as Profile | null)?.onboardStage === 'email_pending' ? 'emailWait' : 'onboard';
+        }
+        refreshPlanIfStale();
+      }
+      if (!state.ready) {
+        state.ready = true;
+        readyWaiters.splice(0).forEach((r) => r());
+      }
+    });
+  });
+}
+
+function refreshPlanIfStale(): void {
+  const gh = state.user?.providerData.some((p) => p.providerId === 'github.com');
+  if (!gh) return;
+  const p = state.profile as { planCheckedAt?: { toMillis?: () => number } } | null;
+  const checked = p?.planCheckedAt?.toMillis?.() ?? 0;
+  if (Date.now() - checked > 24 * 3600 * 1000) httpsCallable(fns, 'checkSponsor')().catch(() => undefined);
+}
+
+export async function saveProfile(data: Record<string, unknown>): Promise<void> {
+  if (!state.user) throw new Error('not signed in');
+  const exists = (await getDoc(doc(db, 'users', state.user.uid))).exists();
+  await setDoc(
+    doc(db, 'users', state.user.uid),
+    { ...data, updatedAt: serverTimestamp(), ...(exists ? {} : { createdAt: serverTimestamp() }) },
+    { merge: true },
+  );
+}
+
+export async function sendEmailLink(email: string, mode: 'link' | 'signin'): Promise<void> {
+  const url = new URL(location.origin + '/');
+  url.searchParams.set('ft', mode);
+  await sendSignInLinkToEmail(auth, email, { url: url.toString(), handleCodeInApp: true });
+  store.set(EMAIL_KEY, email);
+  store.set(MODE_KEY, mode);
+}
+
+export async function linkGoogle(): Promise<string> {
+  if (!state.user) throw new Error('not signed in');
+  const r = await linkWithPopup(state.user, new GoogleAuthProvider());
+  return r.user.email ?? r.user.providerData.find((p) => p.providerId === 'google.com')?.email ?? '';
+}
+
+export async function signInGoogle(): Promise<void> {
+  await signInWithPopup(auth, new GoogleAuthProvider());
+}
+
+export async function linkGithubAndCheck(): Promise<string> {
+  if (!state.user) throw new Error('not signed in');
+  const has = state.user.providerData.some((p) => p.providerId === 'github.com');
+  if (!has) await linkWithPopup(state.user, new GithubAuthProvider());
+  const r = await httpsCallable<unknown, { plan: string; githubLogin: string | null }>(fns, 'checkSponsor')();
+  return r.data.plan;
+}
+
+export async function doSignOut(): Promise<void> {
+  await signOut(auth);
+  state.view = 'none';
+}

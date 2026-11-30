@@ -1,0 +1,14 @@
+{
+  "name": "futuristext",
+  "private": true,
+  "packageManager": "yarn@4.5.3",
+  "engines": { "node": ">=20" },
+  "workspaces": ["packages/*", "functions"],
+  "scripts": {
+    "dev": "yarn workspace @futuristext/web dev",
+    "build": "yarn workspace @futuristext/web build",
+    "build:functions": "yarn workspace @futuristext/functions build",
+    "lint": "yarn workspaces foreach -A run lint",
+    "test": "yarn workspace @futuristext/web test"
+  }
+}
