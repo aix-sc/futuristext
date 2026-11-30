@@ -29,11 +29,16 @@ const head = app.indexOf('<head>');
 const firstScript = app.indexOf('<script');
 if (head < 0 || firstScript < 0 || firstScript < head) fail('unexpected app/mirai.html structure');
 // 読み込み中に旧レイアウト（v1）が一瞬見えないよう、v2 の配置が済むまで本体を隠す。
-// 隠しているあいだは題名だけを見せる。v1 を選んでいる人は隠さない。万一 v2 の処理が動かなくても 15 秒で表示する。
+// 隠しているあいだは、ヘッダーと同じ AIx のロゴ（32px）を中央に小さく出す。
+// v1 を選んでいる人は隠さない。万一 v2 の処理が動かなくても 15 秒で表示する。
+const logoStart = app.indexOf('<svg class="logo"');
+const logoEnd = logoStart < 0 ? -1 : app.indexOf('</svg>', logoStart);
+if (logoStart < 0 || logoEnd < 0) fail('the AIx logo (svg.logo) was not found');
+const logoUri = 'data:image/svg+xml,' + encodeURIComponent(app.slice(logoStart, logoEnd + 6).replace(/\s+/g, ' '));
 const boot =
   '<style>html.ft-boot body{opacity:0}html.ft-boot{background:#fbfcfb}' +
-  'html.ft-boot::after{content:"未来の教科書";position:fixed;inset:0;display:grid;place-items:center;' +
-  'font:600 clamp(24px,4vw,34px) "Zen Old Mincho","Hiragino Mincho ProN",serif;color:#16212b;opacity:.55;letter-spacing:.08em}</style>' +
+  'html.ft-boot::after{content:"";position:fixed;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);' +
+  `border-radius:8px;background:url("${logoUri}") center/contain no-repeat}</style>` +
   '<script>(function(){var d=document.documentElement,v1=false;try{v1=localStorage.getItem("mirai.ui")==="v1";}catch(e){}' +
   'if(!v1){d.classList.add("ft-boot");setTimeout(function(){d.classList.remove("ft-boot");},15000);}})();</script>';
 const reveal = /\n  apply\(UI\);\n\}\)\(\);/g;
