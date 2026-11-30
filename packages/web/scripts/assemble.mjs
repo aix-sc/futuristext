@@ -33,6 +33,14 @@ const uiInit = 'let UI="v2"; try{ if(localStorage.getItem("mirai.ui")==="v1") UI
 const uiApply = 'function apply(ui){ UI=ui;';
 if (app.split(uiInit).length !== 2 || app.split(uiApply).length !== 2) fail('the v1/v2 switch was not found exactly once');
 app = app.replace(uiInit, 'let UI="v2";').replace(uiApply, 'function apply(ui){ ui="v2"; UI=ui;');
+// 設定の画面の「バージョン（v1／v2）」の欄と、その説明の言葉も外す
+const uiSetting = '<section class="set-row"><h2>${L("バージョン","Version")}</h2>${seg("ui",[["v1","v1"],["v2","v2"]],document.body.classList.contains("v2")?"v2":"v1")}</section>';
+const uiNoteJa = '表示の言語・バージョン・明るさ';
+const uiNoteEn = 'display language, version and appearance';
+for (const t of [uiSetting, uiNoteJa, uiNoteEn]) {
+  if (app.split(t).length !== 2) fail(`the version setting text was not found exactly once: ${t.slice(0, 40)}`);
+}
+app = app.replace(uiSetting, '').replace(uiNoteJa, '表示の言語・明るさ').replace(uiNoteEn, 'display language and appearance');
 
 // 読み込み中に旧レイアウトが一瞬見えないよう、v2 の配置が済むまで本体を隠す。
 // 隠しているあいだは、ヘッダーと同じ AIx のロゴ（32px）を中央に小さく出す。
