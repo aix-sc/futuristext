@@ -16,7 +16,7 @@ import {
   signInGoogle,
   state,
 } from '../store';
-import { L, lang } from '../i18n';
+import { L, lang, setOverlayLang } from '../i18n';
 
 const signinTab = ref<'phone' | 'email' | 'google'>('phone');
 const signinEmail = ref('');
@@ -101,16 +101,34 @@ const identity = computed(() => {
   return [u.phoneNumber, u.email].filter(Boolean).join(' ・ ');
 });
 
-/** 本体の言語切り替え（メニューの言語ボタンと同じ処理）を使う。案内の画面も langchange で描き直される */
+/**
+ * 案内の画面の言語だけを切り替える（後ろの教科書は描き直さない。重く、画面がカクつくため）。
+ * 選んだ言語は URL の ?lang= と保存した設定に書き、案内を閉じたときに教科書にも反映する（layer.ts）。
+ */
 function setLang(to: 'ja' | 'en'): void {
   if (lang() === to) return;
-  const btn = document.getElementById('langBtn') as (HTMLElement & { onclick: (() => void) | null }) | null;
-  if (btn?.onclick) btn.onclick();
+  setOverlayLang(to);
+  try {
+    localStorage.setItem('mirai.lang', to);
+  } catch {
+    /* 保存できない環境 */
+  }
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('lang', to);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  } catch {
+    /* URL を書き換えられない環境 */
+  }
+  // <html lang> は変えない（変えると後ろの教科書の全文字の組み直しが起きて重い）。教科書を切り替えるときに変わる
+  state.langTick++;
 }
 </script>
 
 <template>
-  <div v-if="state.view !== 'none'" :key="state.langTick" class="ft-veil" :class="'ft-v-' + state.view">
+  <div v-if="state.view !== 'none'" class="ft-veil" :class="'ft-v-' + state.view">
+   <!-- 言語を切り替えたら中身だけを描き直す（背景のぼかしとフェードはやり直さない） -->
+   <div :key="state.langTick" class="ft-contents">
     <!-- サインアップの案内 -->
     <template v-if="state.view === 'cta'">
       <div class="ft-langsw" role="group" aria-label="Language / 言語">
@@ -216,5 +234,6 @@ function setLang(to: 'ja' | 'en'): void {
         <button class="ft-btn ft-primary" type="button" @click="close">OK</button>
       </template>
     </div>
+   </div>
   </div>
 </template>

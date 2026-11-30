@@ -13,7 +13,7 @@ import { auth, fns, track } from './firebase';
 import { appDb } from './appdb';
 import { CTA_DELAY_MS, LINKS } from './config';
 import { initAuth, isAdmin, isMinor, isOnboarded, isPaid, open, partnerRoles, state, whenReady } from './store';
-import { L, lang } from './i18n';
+import { L, appLang, lang, setOverlayLang } from './i18n';
 import './styles/layer.scss';
 
 type Resolver = (name: string, value: unknown) => void;
@@ -253,6 +253,15 @@ function boot(): void {
       for (const el of Array.from(document.body.children)) {
         if (el.id === 'ft-layer' || el.tagName === 'SCRIPT') continue;
         (el as HTMLElement).inert = v !== 'none';
+      }
+      // 案内の画面だけで言語を選んでいたら、案内を閉じたときに一度だけ教科書にも反映する
+      if (v === 'none') {
+        const chosen = lang();
+        setOverlayLang(null);
+        if (appLang() && appLang() !== chosen) {
+          const btn = document.getElementById('langBtn') as (HTMLElement & { onclick: (() => void) | null }) | null;
+          btn?.onclick?.();
+        }
       }
     },
   );
