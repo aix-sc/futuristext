@@ -56,17 +56,17 @@ html:not(.ft-paid) .pr-opt { cursor: pointer; }
 }
 .ft-lead { font-size: clamp(13px, 1.5vw, 15px); line-height: 1.8; margin: 0; color: $muted; opacity: .85; }
 
-// サインアップのボタン：画面の最下部の中央。下の但し書きは小さく薄く、横幅は画面の 90%
+// サインアップのボタン：画面の最下部の中央。下の但し書きは小さく薄く左揃え、横幅は画面の 95%
 .ft-cta {
   position: absolute;
   left: 50%;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
-  width: 90%;
+  width: 95%;
   text-align: center;
 }
 .ft-cta .ft-big { display: block; width: min(440px, 100%); margin: 0 auto; }
-.ft-terms { font-size: 10.5px; line-height: 1.6; opacity: .7; margin-top: 8px; }
+.ft-terms { font-size: 10.5px; line-height: 1.6; opacity: .7; margin-top: 8px; text-align: left; }
 .ft-big { width: 100%; font-size: 17px; padding: 14px 20px; }
 
 .ft-card {
