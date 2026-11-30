@@ -9,6 +9,7 @@ import {
   linkWithPopup,
   onAuthStateChanged,
   sendSignInLinkToEmail,
+  signInWithCredential,
   signInWithEmailLink,
   signInWithPopup,
   signOut,
@@ -119,8 +120,14 @@ export function authErrorText(e: unknown): string {
     'auth/invalid-verification-code': ['確認コードが正しくありません。', 'The verification code is not correct.'],
     'auth/code-expired': ['確認コードの有効期限が切れました。もう一度お試しください。', 'The code expired. Please try again.'],
     'auth/too-many-requests': ['試行回数が多すぎます。しばらくしてからお試しください。', 'Too many attempts. Please try again later.'],
-    'auth/credential-already-in-use': ['このアカウントは、すでに別の利用者に使われています。', 'This account is already linked to another user.'],
-    'auth/email-already-in-use': ['このメールアドレスは、すでに別のアカウントで使われています。', 'This email is already used by another account.'],
+    'auth/credential-already-in-use': [
+      'この Google アカウントは、すでに別の未来の教科書のアカウントに結びついています。',
+      'This Google account is already linked to another FuturisText account.',
+    ],
+    'auth/email-already-in-use': [
+      'このメールアドレスは、すでに別の未来の教科書のアカウントで使われています。サインインの画面の「メール」から、そのアカウントでサインインしてください。',
+      'This email is already used by another FuturisText account. Sign in to that account with “Email” on the sign-in screen.',
+    ],
     'auth/popup-closed-by-user': ['画面が閉じられました。もう一度お試しください。', 'The window was closed. Please try again.'],
     'auth/operation-not-allowed': ['このサインイン方法は、まだ有効になっていません。', 'This sign-in method is not enabled yet.'],
     'auth/quota-exceeded': ['いまSMSを送れません。しばらくしてからお試しください。', 'SMS cannot be sent right now. Please try later.'],
@@ -233,6 +240,11 @@ export function initAuth(): void {
         if (!isOnboarded() && state.view !== 'notice') {
           state.view = (state.profile as Profile | null)?.onboardStage === 'email_pending' ? 'emailWait' : 'onboard';
         }
+        // サインアップ済みのアカウントに切り替わったときは、オンボーディングの画面を閉じる
+        else if (isOnboarded() && (state.view === 'onboard' || state.view === 'emailWait')) {
+          state.notice = L('サインインしました。', 'You are signed in.');
+          state.view = 'notice';
+        }
         refreshPlanIfStale();
       }
       if (!state.ready) {
@@ -273,6 +285,26 @@ export async function linkGoogle(): Promise<string> {
   if (!state.user) throw new Error('not signed in');
   const r = await linkWithPopup(state.user, new GoogleAuthProvider());
   return r.user.email ?? r.user.providerData.find((p) => p.providerId === 'google.com')?.email ?? '';
+}
+
+/**
+ * オンボーディングで選んだ Google アカウントが、別のアカウントにすでに結びついていたとき、そちらのアカウントに切り替える。
+ * いまの電話番号のアカウントは、オンボーディングが済んでいなければ取り消す（同じ人の重複を残さない）。
+ * 切り替えた先がサインアップを済ませていないアカウントなら、rejectOrphan が取り消して、電話番号からのやり直しを案内する。
+ */
+export async function switchToLinkedGoogle(e: unknown): Promise<void> {
+  const cred = GoogleAuthProvider.credentialFromError(e as Parameters<typeof GoogleAuthProvider.credentialFromError>[0]);
+  if (!cred) throw e;
+  const cur = auth.currentUser;
+  if (cur && !isOnboarded()) {
+    try {
+      await cur.delete();
+    } catch {
+      await signOut(auth);
+    }
+  }
+  await signInWithCredential(auth, cred);
+  track('login', { method: 'google_switch' });
 }
 
 export async function signInGoogle(): Promise<void> {

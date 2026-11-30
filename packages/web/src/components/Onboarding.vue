@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { serverTimestamp } from 'firebase/firestore';
 import { ADULT_AGE, ageOn } from '../age';
 import { LINKS } from '../config';
-import { authErrorText, linkGoogle, saveProfile, sendEmailLink, state } from '../store';
+import { authErrorText, linkGoogle, saveProfile, sendEmailLink, state, switchToLinkedGoogle } from '../store';
 import { track } from '../firebase';
 import { L, lang } from '../i18n';
 
@@ -19,6 +19,21 @@ const f = reactive({
 });
 const busy = ref(false);
 const error = ref('');
+/** 選んだ Google アカウントが別のアカウントに結びついていたときのエラー（切り替えに使う） */
+const linkedErr = ref<unknown>(null);
+const linkedEmail = ref('');
+
+async function switchAccount() {
+  busy.value = true;
+  try {
+    await switchToLinkedGoogle(linkedErr.value);
+    linkedErr.value = null;
+  } catch (e) {
+    error.value = authErrorText(e);
+  } finally {
+    busy.value = false;
+  }
+}
 
 const attributes = [
   { v: 'high', ja: '高校生', en: 'High-school student' },
@@ -77,7 +92,21 @@ async function submit() {
       state.view = 'emailWait';
     }
   } catch (e) {
-    error.value = authErrorText(e);
+    const code = (e as { code?: string })?.code ?? '';
+    if (code === 'auth/credential-already-in-use') {
+      linkedErr.value = e;
+      linkedEmail.value = (e as { customData?: { email?: string } })?.customData?.email ?? '';
+      error.value =
+        (linkedEmail.value ? L(`${linkedEmail.value}：`, `${linkedEmail.value}: `) : '') +
+        authErrorText(e) +
+        L(
+          'そのアカウントでサインインし直すか、別の Google アカウントかメールアドレスを選んでください。',
+          ' Sign in to that account instead, or choose another Google account or an email address.',
+        );
+    } else {
+      linkedErr.value = null;
+      error.value = authErrorText(e);
+    }
   } finally {
     busy.value = false;
   }
@@ -123,6 +152,9 @@ async function submit() {
 
     <button class="ft-btn ft-primary" type="submit" :disabled="busy">{{ busy ? L('処理中…', 'Working…') : L('完了', 'Finish') }}</button>
     <p v-if="error" class="ft-err">{{ error }}</p>
+    <button v-if="linkedErr" class="ft-btn" type="button" :disabled="busy" @click="switchAccount">
+      {{ L('この Google アカウントでサインインし直す', 'Sign in with this Google account instead') }}
+    </button>
     <p class="ft-small">
       {{ L('コラボレーションをご希望の方は', 'If you would like to collaborate, please contact us') }}
       <a :href="LINKS.contactCollab + '&lang=' + lang()" target="_blank" rel="noopener">{{ L('こちら', 'here') }}</a>{{ L('からご連絡ください。', '.') }}
