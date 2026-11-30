@@ -52,7 +52,7 @@ async function submit() {
 </script>
 
 <template>
-  <main class="ft-doc">
+  <main class="ft-doc ft-contact">
     <p class="ft-back"><a href="/">← {{ L('未来の教科書', 'FuturisText') }}</a></p>
     <h1>{{ L('お問い合わせ', 'Contact') }}</h1>
     <p v-if="done">{{ L('お問い合わせを受け付けました。内容を確認のうえ、ご連絡します。', 'Thank you. We will get back to you.') }}</p>
