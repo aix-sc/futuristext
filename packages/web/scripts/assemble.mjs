@@ -28,7 +28,18 @@ if (/PW_HASH="[0-9a-f]{64}"/.test(app)) fail('app/mirai.html still has the passw
 const head = app.indexOf('<head>');
 const firstScript = app.indexOf('<script');
 if (head < 0 || firstScript < 0 || firstScript < head) fail('unexpected app/mirai.html structure');
-app = app.slice(0, head + 6) + shim + meta + app.slice(head + 6);
+// 読み込み中に旧レイアウト（v1）が一瞬見えないよう、v2 の配置が済むまで本体を隠す。
+// 隠しているあいだは題名だけを見せる。v1 を選んでいる人は隠さない。万一 v2 の処理が動かなくても 15 秒で表示する。
+const boot =
+  '<style>html.ft-boot body{opacity:0}html.ft-boot{background:#fbfcfb}' +
+  'html.ft-boot::after{content:"未来の教科書";position:fixed;inset:0;display:grid;place-items:center;' +
+  'font:600 clamp(24px,4vw,34px) "Zen Old Mincho","Hiragino Mincho ProN",serif;color:#16212b;opacity:.55;letter-spacing:.08em}</style>' +
+  '<script>(function(){var d=document.documentElement,v1=false;try{v1=localStorage.getItem("mirai.ui")==="v1";}catch(e){}' +
+  'if(!v1){d.classList.add("ft-boot");setTimeout(function(){d.classList.remove("ft-boot");},15000);}})();</script>';
+const reveal = /\n  apply\(UI\);\n\}\)\(\);/g;
+if ((app.match(reveal) ?? []).length !== 1) fail('the v2 layout hook (apply(UI)) was not found exactly once');
+app = app.replace(reveal, '\n  apply(UI); document.documentElement.classList.remove("ft-boot");\n})();');
+app = app.slice(0, head + 6) + shim + boot + meta + app.slice(head + 6);
 const close = app.indexOf('</head>');
 if (close < 0) fail('</head> not found');
 app = app.slice(0, close) + tags.join('') + app.slice(close);
