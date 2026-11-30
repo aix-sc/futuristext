@@ -107,7 +107,7 @@ const identity = computed(() => {
     <!-- サインアップの案内 -->
     <template v-if="state.view === 'cta'">
       <div class="ft-hero">
-        <h1 class="ft-title">{{ L('未来の教科書', 'FuturisText') }}<span class="ft-title-sub"> / {{ L('FuturisText', '未来の教科書') }}</span></h1>
+        <h1 class="ft-title">{{ L('未来の教科書', 'FuturisText') }}</h1>
         <p class="ft-lead">
           {{ L('未来の教科書は、時空を超えて、世界をより近くにするための研究プロジェクトです。一部の機能を除いて無償でご利用いただけます。',
                'FuturisText is a research project to bring the world closer, across time and space. Apart from a few features, it is free to use.') }}
@@ -117,10 +117,10 @@ const identity = computed(() => {
         <button class="ft-btn ft-primary ft-big" type="button" @click="open('phone')">{{ L('電話番号でサインアップ（無料）', 'Sign up with Phone for free') }}</button>
         <p class="ft-small">
           <template v-if="lang() === 'ja'">
-            「サインアップ」を押すと、<a :href="legal.terms" target="_blank" rel="noopener">利用規約</a>と<a :href="legal.privacy" target="_blank" rel="noopener">個人情報保護方針</a>（アクセス解析を含む）に同意したものとみなします。すでにアカウントをお持ちの方は、<a href="#" @click.prevent="openSignin">こちらからサインイン</a>してください。電話番号は、本人確認と、ベータ期間中のご意見の伺い（お電話でのヒアリングを含む）のためのご連絡にのみ使用します。SMS の受信に通信料がかかる場合があります。
+            サインアップすると、<a :href="legal.terms" target="_blank" rel="noopener">利用規約</a>と<a :href="legal.privacy" target="_blank" rel="noopener">個人情報保護方針</a>（アクセス解析を含む）に同意したものとみなします。すでにアカウントをお持ちの方は、<a href="#" @click.prevent="openSignin">こちらからサインイン</a>してください。電話番号は、本人確認と、ベータ期間中のご意見の伺い（お電話でのヒアリングを含む）のためのご連絡にのみ使用します。SMS の受信に通信料がかかる場合があります。
           </template>
           <template v-else>
-            By pressing “Sign up”, you agree to the <a :href="legal.terms" target="_blank" rel="noopener">Terms of Use</a> and the <a :href="legal.privacy" target="_blank" rel="noopener">Privacy Policy</a> (including analytics). Already have an account? <a href="#" @click.prevent="openSignin">Sign in here</a>. We use your phone number only to verify you and to contact you for feedback during the beta (including phone interviews). Your carrier may charge for receiving SMS.
+            By signing up, you agree to the <a :href="legal.terms" target="_blank" rel="noopener">Terms of Use</a> and the <a :href="legal.privacy" target="_blank" rel="noopener">Privacy Policy</a> (including analytics). Already have an account? <a href="#" @click.prevent="openSignin">Sign in here</a>. We use your phone number only to verify you and to contact you for feedback during the beta (including phone interviews). Your carrier may charge for receiving SMS.
           </template>
         </p>
       </div>

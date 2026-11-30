@@ -54,8 +54,7 @@ html:not(.ft-paid) .pr-opt { cursor: pointer; }
   margin: 0 0 16px;
   color: $ink;
 }
-.ft-title-sub { font-size: .55em; color: $muted; font-weight: 400; }
-.ft-lead { font-size: clamp(15px, 2vw, 18px); line-height: 1.8; margin: 0; color: $ink; }
+.ft-lead { font-size: clamp(13px, 1.5vw, 15px); line-height: 1.8; margin: 0; color: $muted; opacity: .85; }
 
 // サインアップのボタン：中央下部（下のアイコン群の上）
 .ft-cta {
