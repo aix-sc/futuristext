@@ -27,9 +27,7 @@ export const PHONE_COUNTRIES = [
   { code: '+81', ja: '日本', en: 'Japan' },
   { code: '+62', ja: 'インドネシア', en: 'Indonesia' },
   { code: '+66', ja: 'タイ', en: 'Thailand' },
-  { code: '+60', ja: 'マレーシア', en: 'Malaysia' },
-  { code: '+65', ja: 'シンガポール', en: 'Singapore' },
-  { code: '+1', ja: '米国・カナダ', en: 'US / Canada' },
+  { code: '+1', ja: '米国', en: 'United States' },
 ];
 
 export const ADMIN_EMAIL = 'y@aix.sc';

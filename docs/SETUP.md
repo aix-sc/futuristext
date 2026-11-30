@@ -106,7 +106,7 @@ Firebase コンソール →「構築」→「Authentication」→「始める�
 不正な SMS 送信（料金の発生）を防ぐため、送り先の国を限ります。
 
 1. Authentication →「設定」→「SMS region policy」（SMS のリージョンポリシー）。
-2. 「Allow」（許可リスト）を選び、**日本・インドネシア・タイ・マレーシア・シンガポール・米国・カナダ** だけを選んで保存。
+2. 「Allow」（許可リスト）を選び、**日本・インドネシア・タイ・米国** だけを選んで保存。
    - この一覧は `packages/web/src/config.ts` の `PHONE_COUNTRIES` と必ず一致させます。国を増やすときは両方を直します。
 3. SMS は1通ごとに料金がかかります（Identity Platform の料金表）。
 
