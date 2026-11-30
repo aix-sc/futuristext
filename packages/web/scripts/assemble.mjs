@@ -36,7 +36,7 @@ app = app.replace(uiInit, 'let UI="v2";').replace(uiApply, 'function apply(ui){ 
 
 // 読み込み中に旧レイアウトが一瞬見えないよう、v2 の配置が済むまで本体を隠す。
 // 隠しているあいだは、ヘッダーと同じ AIx のロゴ（32px）を中央に小さく出す。
-// 万一 v2 の処理が動かなくても 15 秒で表示する。
+// 万一 v2 の処理が動かなくても、ページの読み込みが終わったら表示する（時間で表示すると、読み込みが遅いときに旧レイアウトが見えてしまうため）。
 const logoStart = app.indexOf('<svg class="logo"');
 const logoEnd = logoStart < 0 ? -1 : app.indexOf('</svg>', logoStart);
 if (logoStart < 0 || logoEnd < 0) fail('the AIx logo (svg.logo) was not found');
@@ -46,7 +46,7 @@ const boot =
   'html.ft-boot::after{content:"";position:fixed;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);' +
   `border-radius:8px;background:url("${logoUri}") center/contain no-repeat}</style>` +
   '<script>(function(){var d=document.documentElement;d.classList.add("ft-boot");' +
-  'setTimeout(function(){d.classList.remove("ft-boot");},15000);})();</script>';
+  'addEventListener("load",function(){setTimeout(function(){d.classList.remove("ft-boot");},0);});})();</script>';
 const reveal = /\n  apply\(UI\);\n\}\)\(\);/g;
 if ((app.match(reveal) ?? []).length !== 1) fail('the v2 layout hook (apply(UI)) was not found exactly once');
 app = app.replace(reveal, '\n  apply(UI); document.documentElement.classList.remove("ft-boot");\n})();');
