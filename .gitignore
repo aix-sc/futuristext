@@ -12,3 +12,4 @@ __pycache__/
 functions/.env.*
 !functions/.env.example
 migration/
+packages/web/.env.production

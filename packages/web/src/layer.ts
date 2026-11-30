@@ -11,7 +11,7 @@ import Overlay from './components/Overlay.vue';
 import Dashboard from './components/Dashboard.vue';
 import { auth, fns, track } from './firebase';
 import { appDb } from './appdb';
-import { CTA_DELAY_MS, CTA_RESHOW_MS, LINKS } from './config';
+import { CTA_DELAY_MS, LINKS } from './config';
 import { initAuth, isAdmin, isMinor, isOnboarded, isPaid, open, partnerRoles, state, whenReady } from './store';
 import { L, lang } from './i18n';
 import './styles/layer.scss';
@@ -167,7 +167,6 @@ function showDashboard(): void {
 
 function maybeShowCta(): void {
   if (state.user || state.view !== 'none') return;
-  if (state.ctaClosedAt && Date.now() - state.ctaClosedAt < CTA_RESHOW_MS) return;
   open('cta');
 }
 
@@ -243,6 +242,16 @@ function boot(): void {
   watch(
     () => [state.user?.uid, state.user?.emailVerified, state.profile?.plan, (state.profile?.roles ?? []).join(',')],
     applyClasses,
+  );
+  // 案内やサインアップの画面を出しているあいだは、後ろの教科書をクリックもキーボードも受け付けない状態にする
+  watch(
+    () => state.view,
+    (v) => {
+      for (const el of Array.from(document.body.children)) {
+        if (el.id === 'ft-layer' || el.tagName === 'SCRIPT') continue;
+        (el as HTMLElement).inert = v !== 'none';
+      }
+    },
   );
 }
 

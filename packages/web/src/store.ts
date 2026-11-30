@@ -47,7 +47,6 @@ export const state = reactive({
   notice: '',
   busy: false,
   error: '',
-  ctaClosedAt: 0,
 });
 
 export const isAdmin = (): boolean =>
@@ -92,10 +91,21 @@ export function open(view: View): void {
   if (view === 'cta') track('cta_view');
   if (view === 'upgrade') track('upgrade_view', { reason: state.upgradeReason || 'none' });
 }
+/**
+ * 画面を閉じる。サインアップ（オンボーディング）が終わるまでは教科書を使えないので、
+ * サインインしていなければサインアップの案内に、オンボーディングの途中ならその画面に戻す。
+ */
 export function close(): void {
-  if (state.view === 'cta') state.ctaClosedAt = Date.now();
-  state.view = 'none';
   state.error = '';
+  if (!state.user) {
+    state.view = 'cta';
+    return;
+  }
+  if (!isOnboarded()) {
+    state.view = (state.profile as Profile | null)?.onboardStage === 'email_pending' ? 'emailWait' : 'onboard';
+    return;
+  }
+  state.view = 'none';
 }
 
 export function authErrorText(e: unknown): string {
@@ -275,5 +285,5 @@ export async function linkGithubAndCheck(): Promise<string> {
 
 export async function doSignOut(): Promise<void> {
   await signOut(auth);
-  state.view = 'none';
+  state.view = 'cta';
 }

@@ -29,9 +29,9 @@ html:not(.ft-paid) .pr-opt { cursor: pointer; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, .72);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: rgba(251, 252, 251, .94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   padding: 16px;
   box-sizing: border-box;
   animation: ft-in .25s ease both;
@@ -57,7 +57,7 @@ html:not(.ft-paid) .pr-opt { cursor: pointer; }
 .ft-title-sub { font-size: .55em; color: $muted; font-weight: 400; }
 .ft-lead { font-size: clamp(15px, 2vw, 18px); line-height: 1.8; margin: 0; color: $ink; }
 
-// サインアップのボタン：中央下部（下のアイコン群の上）、デスクトップでは右寄せ
+// サインアップのボタン：中央下部（下のアイコン群の上）
 .ft-cta {
   position: absolute;
   left: 50%;
@@ -65,9 +65,6 @@ html:not(.ft-paid) .pr-opt { cursor: pointer; }
   transform: translateX(-50%);
   width: min(440px, calc(100% - 32px));
   text-align: center;
-}
-@media (min-width: 900px) {
-  .ft-cta { left: auto; right: 24px; transform: none; text-align: right; }
 }
 .ft-big { width: 100%; font-size: 17px; padding: 14px 20px; }
 

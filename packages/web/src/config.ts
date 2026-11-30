@@ -20,7 +20,6 @@ export const LEGAL_RAW_BASE = 'https://raw.githubusercontent.com/aix-sc/futurist
 
 /** サインアップの案内を出すまでの時間と、閉じた後に再び出すまでの間隔 */
 export const CTA_DELAY_MS = 12000;
-export const CTA_RESHOW_MS = 3 * 60 * 1000;
 
 /** SMS を送る国。Firebase の「SMS region policy」の許可リストと必ず一致させる */
 export const PHONE_COUNTRIES = [

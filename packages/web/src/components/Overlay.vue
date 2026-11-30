@@ -103,10 +103,9 @@ const identity = computed(() => {
 </script>
 
 <template>
-  <div v-if="state.view !== 'none'" class="ft-veil" :class="'ft-v-' + state.view" @click.self="state.view === 'cta' ? close() : undefined">
+  <div v-if="state.view !== 'none'" class="ft-veil" :class="'ft-v-' + state.view">
     <!-- サインアップの案内 -->
     <template v-if="state.view === 'cta'">
-      <button class="ft-x" type="button" :aria-label="L('閉じる', 'Close')" @click="close">×</button>
       <div class="ft-hero">
         <h1 class="ft-title">{{ L('未来の教科書', 'FuturisText') }}<span class="ft-title-sub"> / {{ L('FuturisText', '未来の教科書') }}</span></h1>
         <p class="ft-lead">
