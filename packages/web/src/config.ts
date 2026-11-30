@@ -17,9 +17,9 @@ export const LINKS = {
 
 /** 規約などの Markdown は GitHub で版管理し、公開ページはここから読む（読めないときは同梱の写しを使う） */
 export const LEGAL_RAW_BASE = 'https://raw.githubusercontent.com/aix-sc/futuristext/main/legal/';
-
 /** サインアップの案内を出すまでの時間と、閉じた後に再び出すまでの間隔 */
-export const CTA_DELAY_MS = 12000;
+/** サインインしていない人が、サインアップの案内が出るまで教科書を見られる時間 */
+export const CTA_DELAY_MS = 60 * 1000;
 
 /** SMS を送る国。Firebase の「SMS region policy」の許可リストと必ず一致させる */
 export const PHONE_COUNTRIES = [

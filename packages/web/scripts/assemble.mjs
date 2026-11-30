@@ -44,6 +44,10 @@ const boot =
 const reveal = /\n  apply\(UI\);\n\}\)\(\);/g;
 if ((app.match(reveal) ?? []).length !== 1) fail('the v2 layout hook (apply(UI)) was not found exactly once');
 app = app.replace(reveal, '\n  apply(UI); document.documentElement.classList.remove("ft-boot");\n})();');
+// 結果へのフィードバックのポップアップ（一定時間後に自動で出るもの）は、層が止めたいときに止められるようにする
+const fbHook = 'if(!$("fbPop").hidden||SS_ON||S.tab==="eval") return; openFeedback(h);';
+if (app.split(fbHook).length !== 2) fail('the feedback popup hook was not found exactly once');
+app = app.replace(fbHook, fbHook.replace('return; openFeedback(h);', 'return; if(window.__ftNoFeedback&&window.__ftNoFeedback()) return; openFeedback(h);'));
 app = app.slice(0, head + 6) + shim + boot + meta + app.slice(head + 6);
 const close = app.indexOf('</head>');
 if (close < 0) fail('</head> not found');

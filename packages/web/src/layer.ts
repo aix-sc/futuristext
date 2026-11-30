@@ -230,6 +230,9 @@ function boot(): void {
     window.open(path + '?lang=' + lang(), '_blank', 'noopener');
   };
 
+  // 結果へのフィードバックのポップアップ（自動で出るもの）は、サインインしていない人には出さない
+  (window as unknown as { __ftNoFeedback?: () => boolean }).__ftNoFeedback = () => !state.user;
+
   addAccountButton();
   document.addEventListener('click', onClickCapture, true);
   setTimeout(maybeShowCta, CTA_DELAY_MS);
