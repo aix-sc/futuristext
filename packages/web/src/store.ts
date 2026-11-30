@@ -3,6 +3,7 @@ import {
   EmailAuthProvider,
   GithubAuthProvider,
   GoogleAuthProvider,
+  OAuthCredential,
   type User,
   isSignInWithEmailLink,
   linkWithCredential,
@@ -66,6 +67,8 @@ export const partnerRoles = (): string[] => state.profile?.roles ?? [];
 
 const EMAIL_KEY = 'ft.emailForSignIn';
 const MODE_KEY = 'ft.emailLinkMode';
+/** メールのリンクでサインインしたあとに結びつける、Google の資格情報（同じメールアドレスの Google でサインインしようとしたとき） */
+const PENDING_GOOGLE_KEY = 'ft.pendingGoogle';
 const store = {
   get: (k: string) => {
     try {
@@ -182,8 +185,23 @@ async function completeEmailLink(): Promise<void> {
       );
       state.view = 'notice';
     } else {
-      await signInWithEmailLink(auth, email, href);
+      const r = await signInWithEmailLink(auth, email, href);
       track('login', { method: 'email_link' });
+      // Google でサインインしようとして、このメールアドレスのアカウントが見つかったときは、ここで Google も結びつける
+      const pending = store.get(PENDING_GOOGLE_KEY);
+      if (pending) {
+        store.del(PENDING_GOOGLE_KEY);
+        try {
+          await linkWithCredential(r.user, OAuthCredential.fromJSON(JSON.parse(pending)) as OAuthCredential);
+          state.notice = L(
+            'サインインしました。次からは Google でもサインインできます。',
+            'You are signed in. Next time you can also sign in with Google.',
+          );
+          state.view = 'notice';
+        } catch {
+          /* すでに結びついているなど。サインインはできている */
+        }
+      }
     }
   } catch (e) {
     state.notice = authErrorText(e);
@@ -307,9 +325,32 @@ export async function switchToLinkedGoogle(e: unknown): Promise<void> {
   track('login', { method: 'google_switch' });
 }
 
-export async function signInGoogle(): Promise<void> {
-  await signInWithPopup(auth, new GoogleAuthProvider());
+/**
+ * Google でサインインする。同じメールアドレスのアカウントが、メールのリンクで登録されていたときは
+ * （Firebase の「1つのメールアドレスに1つのアカウント」の設定で auth/account-exists-with-different-credential になる）、
+ * そのメールアドレスにサインインのリンクを送り、リンクでサインインしたときに Google も結びつける。次からは Google でサインインできる。
+ * 戻り値：'signed-in'（サインインした）または 'email-sent'（リンクを送った）
+ */
+export async function signInGoogle(): Promise<'signed-in' | 'email-sent'> {
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch (e) {
+    const code = (e as { code?: string })?.code ?? '';
+    const email = (e as { customData?: { email?: string } })?.customData?.email ?? '';
+    const cred = GoogleAuthProvider.credentialFromError(e as Parameters<typeof GoogleAuthProvider.credentialFromError>[0]);
+    if (code !== 'auth/account-exists-with-different-credential' || !email || !cred) throw e;
+    store.set(PENDING_GOOGLE_KEY, JSON.stringify(cred.toJSON()));
+    await sendEmailLink(email, 'signin');
+    state.notice = L(
+      `${email} は、メールアドレスで登録されたアカウントです。このアドレスにサインインのリンクを送りました。この端末・このブラウザでリンクを開くとサインインし、次からは Google でもサインインできるようになります。`,
+      `${email} is registered with an email address. We sent a sign-in link to it. Open it on this device and browser to sign in; after that you can also sign in with Google.`,
+    );
+    state.view = 'notice';
+    track('login_link_google', { step: 'email_sent' });
+    return 'email-sent';
+  }
   track('login', { method: 'google' });
+  return 'signed-in';
 }
 
 export async function linkGithubAndCheck(): Promise<string> {

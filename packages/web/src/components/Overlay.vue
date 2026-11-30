@@ -70,8 +70,8 @@ async function google() {
   err.value = '';
   busy.value = true;
   try {
-    await signInGoogle();
-    close();
+    // 同じメールアドレスのアカウントが見つかってリンクを送ったときは、案内（notice）を出したままにする
+    if ((await signInGoogle()) === 'signed-in') close();
   } catch (e) {
     err.value = authErrorText(e);
   } finally {
