@@ -126,7 +126,7 @@ function setLang(to: 'ja' | 'en'): void {
       </div>
       <div class="ft-cta">
         <button class="ft-btn ft-primary ft-big" type="button" @click="open('phone')">{{ L('電話番号でサインアップ（無料）', 'Sign up with Phone for free') }}</button>
-        <p class="ft-small">
+        <p class="ft-small ft-terms">
           <template v-if="lang() === 'ja'">
             サインアップすると、<a :href="legal.terms" target="_blank" rel="noopener">利用規約</a>と<a :href="legal.privacy" target="_blank" rel="noopener">個人情報保護方針</a>（アクセス解析を含む）に同意したものとみなします。すでにアカウントをお持ちの方は、<a href="#" @click.prevent="openSignin">こちらからサインイン</a>してください。電話番号は、本人確認と、ベータ期間中のご意見の伺い（お電話でのヒアリングを含む）のためのご連絡にのみ使用します。SMS の受信に通信料がかかる場合があります。
           </template>
