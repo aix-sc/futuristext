@@ -96,7 +96,8 @@ Firebase コンソール →「構築」→「Authentication」→「始める�
 2. https://github.com/settings/developers →「OAuth Apps」→「New OAuth App」。
    - Application name：`FuturisText`
    - Homepage URL：`https://textbook.aix.sc`
-   - Authorization callback URL：手順1の URL
+   - 「Redirect URIs」の「Redirect URI」：手順1の URL（以前の画面では「Authorization callback URL」という名前でした）
+   - 「Allow wildcard matching」と「Enable Device Flow」はオフのまま。「Expire user access tokens」はオンのままでかまいません
 3. 「Register application」→「Generate a new client secret」。
 4. Client ID と Client Secret を Firebase の GitHub の画面に貼って保存。
 
