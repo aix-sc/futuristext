@@ -218,10 +218,19 @@ function boot(): void {
   // 結果へのフィードバックのポップアップ（自動で出るもの）は、サインインしていない人には出さない
   (window as unknown as { __ftNoFeedback?: () => boolean }).__ftNoFeedback = () => !state.user;
 
-  // 本体の言語が切り替わったら、層の画面も描き直す
+  // 本体の言語が切り替わったら（メニューの言語ボタンか、案内の画面の切り替えを押したとき）、層の画面を描き直し、
+  // 選んだ言語を URL の ?lang= にも書く（そのまま共有・再読み込みしても同じ言語で開く）
   window.addEventListener('langchange', () => {
     state.langTick++;
-    document.documentElement.lang = lang();
+    const l = lang();
+    document.documentElement.lang = l;
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set('lang', l);
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch {
+      /* URL を書き換えられない環境 */
+    }
   });
 
   addAccountButton();
