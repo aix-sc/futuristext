@@ -26,7 +26,7 @@ const TBD = () => `<p class="note">TBD</p>`;
 
 function urlSection(): string {
   const o = location.origin;
-  const link = (path: string) => `<a href="${esc(o + path)}"><code>${esc(o.replace(/^https?:\/\//, '') + path)}</code></a>`;
+  const link = (path: string) => `<a href="${esc(o + path)}" target="_blank" rel="noopener"><code>${esc(o.replace(/^https?:\/\//, '') + path)}</code></a>`;
   const rows: [string, string, string][] = [
     [
       '<code>view</code>（<code>v</code>）',
