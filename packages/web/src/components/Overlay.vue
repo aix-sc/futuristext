@@ -7,7 +7,6 @@ import {
   authErrorText,
   close,
   doSignOut,
-  isMinor,
   isOnboarded,
   isPaid,
   linkGithubAndCheck,
@@ -199,7 +198,7 @@ function setLang(to: 'ja' | 'en'): void {
           <p class="ft-sub">{{ identity }}</p>
           <p class="ft-plan" :class="{ paid: isPaid() }">{{ isPaid() ? L('有償版', 'Paid plan') : L('無償版', 'Free plan') }}</p>
           <template v-if="!isPaid()">
-            <p class="ft-small">{{ L('「ツール」と「AIに質問する」は、GitHub Sponsors でご支援いただいている方（18歳以上）に提供しています。有償版では広告も表示されません。', '“Tools” and “Ask AI” are for supporters on GitHub Sponsors (18 or older). The paid plan also shows no ads.') }}</p>
+            <p class="ft-small">{{ L('「ツール」と「AIに質問する」は、GitHub Sponsors でご支援いただいている方に提供しています。18歳未満の方は、保護者の同意のうえでご利用ください。有償版では広告も表示されません。', '“Tools” and “Ask AI” are for supporters on GitHub Sponsors. Users under 18 need a parent’s or guardian’s consent. The paid plan also shows no ads.') }}</p>
             <a class="ft-btn" :href="LINKS.sponsors" target="_blank" rel="noopener">{{ L('GitHub Sponsors で支援する', 'Sponsor on GitHub') }}</a>
             <button class="ft-btn ft-primary" type="button" :disabled="busy" @click="github">{{ L('GitHub を連携して支援を確認', 'Link GitHub and check') }}</button>
             <p v-if="githubMsg" class="ft-sub">{{ githubMsg }}</p>
@@ -217,9 +216,6 @@ function setLang(to: 'ja' | 'en'): void {
           <template v-if="!state.user">
             <p class="ft-sub">{{ L('まずは無料でサインアップしてください。', 'Please sign up for free first.') }}</p>
             <button class="ft-btn ft-primary" type="button" @click="open('phone')">{{ L('電話番号でサインアップ（無料）', 'Sign up with Phone for free') }}</button>
-          </template>
-          <template v-else-if="isMinor() && state.upgradeReason === 'ai'">
-            <p class="ft-sub">{{ L('AIを使う機能は、18歳以上の方に提供しています。', 'Features that use AI are available to people aged 18 or older.') }}</p>
           </template>
           <template v-else>
             <p class="ft-sub">{{ L('GitHub Sponsors でご支援いただくと使えるようになります。ご支援の後、GitHub を連携してください。', 'Sponsor us on GitHub, then link your GitHub account to unlock it.') }}</p>

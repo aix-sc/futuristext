@@ -18,7 +18,7 @@ Yusuke Takahashi, sole proprietor (trade name: AERODYNAMIC) (“Operator”) han
 ## 2. Purposes
 
 - Verifying you and managing your account
-- Providing the Service (including checking the paid plan, providing AI features and limiting their use, and restricting features by age)
+- Providing the Service (including checking the paid plan, providing AI features and limiting their use, and adjusting AI answers to the user’s age)
 - Contacting you for feedback during the beta (including phone interviews)
 - Responding to inquiries and sending notices
 - Improving the Service

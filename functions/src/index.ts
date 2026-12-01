@@ -108,8 +108,19 @@ function normalizeInput(input: unknown): Msg[] {
   throw new HttpsError('invalid-argument', 'input must be a string or messages ending with a user turn');
 }
 
-async function callAnthropic(msgs: Msg[], json: boolean): Promise<Completion> {
-  const system = json ? 'Reply with JSON only. No prose, no code fences.' : undefined;
+/**
+ * 18歳未満の利用者に向けた指示。Anthropic の「未成年が使うサービス」の指針で推奨されている、年齢に合った応答のための指示（system prompt）。
+ * https://support.claude.com/en/articles/9307344
+ */
+const MINOR_SYSTEM =
+  'The person you are helping may be under 18 (a school student). Keep every answer suitable for that age: ' +
+  'factual, educational and kind. Do not produce sexual content, graphic violence, instructions for dangerous or illegal acts, ' +
+  'or content about self-harm beyond pointing to trusted adults and support services. Discuss difficult historical topics ' +
+  '(wars, disasters, discrimination) honestly and without gratuitous detail.';
+
+async function callAnthropic(msgs: Msg[], json: boolean, minor: boolean): Promise<Completion> {
+  const parts = [minor ? MINOR_SYSTEM : '', json ? 'Reply with JSON only. No prose, no code fences.' : ''].filter(Boolean);
+  const system = parts.length ? parts.join('\n\n') : undefined;
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -239,7 +250,11 @@ export const checkSponsor = onCall(
   },
 );
 
-/** AI に質問する（有償版・18歳以上） */
+/**
+ * AI に質問する（有償版）。18歳未満の人も使える（保護者の同意は利用規約とサインアップで確認している）。
+ * 18歳未満（または生年月日が分からない人）には、年齢に合った応答の指示を付ける。
+ * Gemini の規約は18歳未満が使うサービスでの利用を認めていないため、Gemini に切り替えているときは18歳未満には提供しない。
+ */
 export const ask = onCall(
   { maxInstances: 5, concurrency: 10, timeoutSeconds: 60, secrets: [ANTHROPIC_API_KEY, GEMINI_API_KEY, GITHUB_SPONSORS_TOKEN] },
   async (req) => {
@@ -248,9 +263,10 @@ export const ask = onCall(
     const admin = isAdminToken(req.auth.token as { admin?: boolean });
     const snap = await db.doc(`users/${uid}`).get();
     const prof = snap.data() ?? {};
+    const age = ageOn(prof.birthdate as string | undefined);
+    const minor = age === null || age < 18;
+    if (minor && AI_PROVIDER.value() === 'gemini') throw new HttpsError('permission-denied', 'age_restricted');
     if (!admin) {
-      const age = ageOn(prof.birthdate as string | undefined);
-      if (age === null || age < 18) throw new HttpsError('permission-denied', 'age_restricted');
       let plan = prof.plan as string | undefined;
       const checked = (prof.planCheckedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
       if (plan === 'paid' && Date.now() - checked > PAID_RECHECK_MS) plan = (await refreshPlan(uid)).plan;
@@ -262,7 +278,7 @@ export const ask = onCall(
     if (size > MAX_INPUT_CHARS) throw new HttpsError('invalid-argument', 'prompt_too_large');
     await countUsage(uid);
     const json = data.json === true;
-    const c = AI_PROVIDER.value() === 'gemini' ? await callGemini(msgs, json) : await callAnthropic(msgs, json);
+    const c = AI_PROVIDER.value() === 'gemini' ? await callGemini(msgs, json) : await callAnthropic(msgs, json, minor);
     await recordAiCost(c).catch(() => undefined);
     if (!c.text) throw new HttpsError('internal', 'empty_completion');
     return { text: c.text };

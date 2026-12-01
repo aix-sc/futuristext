@@ -12,7 +12,7 @@ import Dashboard from './components/Dashboard.vue';
 import { auth, fns, track } from './firebase';
 import { appDb } from './appdb';
 import { CTA_DELAY_MS, LINKS } from './config';
-import { initAuth, isAdmin, isMinor, isOnboarded, isPaid, open, partnerRoles, state, whenReady } from './store';
+import { initAuth, isAdmin, isOnboarded, isPaid, open, partnerRoles, state, whenReady } from './store';
 import { L, appLang, lang, setOverlayLang } from './i18n';
 import './styles/layer.scss';
 
@@ -63,11 +63,27 @@ const mapError = (e: unknown) => {
   if (msg.includes('empty_completion')) return { code: 'empty_completion' };
   return { code: 'network', message: msg };
 };
+const AI_NOTICE_KEY = 'ft.aiNoticeSeen';
 function gate(): void {
-  if (!state.user || !isOnboarded() || !isPaid() || (!isAdmin() && isMinor())) {
+  if (!state.user || !isOnboarded() || !isPaid()) {
     state.upgradeReason = 'ai';
     open('upgrade');
-    throw { code: !isPaid() || !state.user ? 'upgrade_required' : 'age_restricted' };
+    throw { code: 'upgrade_required' };
+  }
+  // AI と話していることを、はじめて使うときに必ず知らせる（Anthropic の利用ポリシーの条件）
+  let seen = false;
+  try {
+    seen = localStorage.getItem(AI_NOTICE_KEY) === '1';
+    localStorage.setItem(AI_NOTICE_KEY, '1');
+  } catch {
+    /* 保存できない環境では毎回知らせる */
+  }
+  if (!seen) {
+    state.notice = L(
+      'これから答えるのは AI（Anthropic 社の Claude）です。人ではありません。AI の答えには誤りが含まれることがあるので、大切なことは出典で確かめてください。',
+      'The answers come from an AI (Claude by Anthropic), not a person. AI answers can contain mistakes, so check important points against the sources.',
+    );
+    open('notice');
   }
 }
 async function ask(input: unknown, json: boolean): Promise<string> {
