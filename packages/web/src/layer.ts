@@ -9,6 +9,7 @@ import { createApp, watch } from 'vue';
 import { httpsCallable } from 'firebase/functions';
 import Overlay from './components/Overlay.vue';
 import Dashboard from './components/Dashboard.vue';
+import AccountPanel from './components/AccountPanel.vue';
 import { auth, fns, track } from './firebase';
 import { appDb } from './appdb';
 import { assetsShim, mcpShim } from './services';
@@ -149,6 +150,37 @@ function applyClasses(): void {
   if (!isPaid()) w.__ftApp?.resetNoPr();
 }
 
+/**
+ * アカウントと設定：本体の「設定」の画面を開き、そのいちばん上にアカウントを置く。
+ * 本体は設定を変えるたびに画面を描き直すので、アカウントの部分が消えたら差し直す。
+ */
+let accHost: HTMLElement | null = null;
+function ensureAccountPanel(): void {
+  const body = $('setBody');
+  if (!body || body.hidden) return;
+  if (!accHost) {
+    accHost = document.createElement('div');
+    accHost.id = 'ftAccPanel';
+    createApp(AccountPanel).mount(accHost);
+  }
+  // 見出し「アカウントと設定」のすぐ下に置く（見出しが無いときは先頭）
+  const head = body.querySelector(':scope > header, :scope > h1');
+  const want = head ? head.nextElementSibling : body.firstElementChild;
+  if (want !== accHost) {
+    if (head) head.after(accHost);
+    else body.prepend(accHost);
+  }
+}
+function openAccount(): void {
+  w.__ftApp?.showPanelTab('set');
+  ensureAccountPanel();
+}
+function watchSettings(): void {
+  const body = $('setBody');
+  if (!body) return;
+  new MutationObserver(() => ensureAccountPanel()).observe(body, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+}
+
 let dashApp: ReturnType<typeof createApp> | null = null;
 function showDashboard(): void {
   w.__ftApp?.showPanelTab('add');
@@ -196,8 +228,8 @@ function onClickCapture(ev: MouseEvent): void {
   }
   if (t.closest('#ftAccount')) {
     ev.preventDefault();
-    if (state.user) open('account');
-    else open('cta');
+    ev.stopImmediatePropagation();
+    openAccount();
     return;
   }
 }
@@ -269,7 +301,7 @@ function boot(): void {
 
   // 規約の表示は GitHub で版管理しているページに切り替える
   w.__ftOpenLegal = (docName: string) => {
-    const path = docName === 'privacy' ? LINKS.privacy : LINKS.terms;
+    const path = docName === 'privacy' ? LINKS.privacy : docName === 'tokushoho' ? LINKS.tokushoho : LINKS.terms;
     window.open(path + '?lang=' + lang(), '_blank', 'noopener');
   };
 
@@ -292,6 +324,7 @@ function boot(): void {
   });
 
   addAccountButton();
+  watchSettings();
   document.addEventListener('click', onClickCapture, true);
   setTimeout(requireSignup, CTA_DELAY_MS);
 

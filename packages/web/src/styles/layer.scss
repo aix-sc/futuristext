@@ -18,6 +18,10 @@ html:not(.ft-admin) {
 #ptAdd { display: none !important; }
 html:not(.ft-admin):not(.ft-partner) #ftDash { display: none !important; }
 #ftAccount { padding: 0; overflow: hidden; }
+// 設定（歯車）はアカウントに統合したので、歯車の印は出さない
+#mSet { display: none !important; }
+#ftAccPanel { margin: 0 0 28px; padding: 0 0 20px; border-bottom: 1px solid $line; }
+.ft-accpanel .ft-row { flex-wrap: wrap; }
 .ft-avatar { width: 22px; height: 22px; border-radius: 50%; display: block; object-fit: cover; }
 
 // アカウントの画面

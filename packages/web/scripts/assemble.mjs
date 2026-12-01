@@ -96,6 +96,19 @@ app = app.replace(
   'add:{h:["ダッシュボード","Dashboard"],p:["提携の状況と、管理者のための機能（費用・管理者・招待・提携先の権限）です。","Partnership status and tools for administrators (costs, administrators, invitations and partner roles)."]}',
 );
 
+// 設定の画面は、アカウントと統合して「アカウントと設定」にする（アカウントの部分は層が画面のいちばん上に差す）
+const setHead = 'set:{h:["設定","Settings"]';
+if (app.split(setHead).length !== 2) fail('the settings heading was not found exactly once');
+app = app.replace(setHead, 'set:{h:["アカウントと設定","Account and settings"]');
+
+// プロジェクトの画面の下の規約のリンクに「特定商取引法に基づく表示」を足す
+const privacyLink = '<a href="#" class="legal-open" data-doc="privacy">${L("個人情報保護方針","Privacy Policy")}</a>';
+if (app.split(privacyLink).length !== 2) fail('the privacy link was not found exactly once');
+app = app.replace(
+  privacyLink,
+  privacyLink + '<span aria-hidden="true">・</span><a href="#" class="legal-open" data-doc="tokushoho">${L("特定商取引法に基づく表示","Commercial Disclosure")}</a>',
+);
+
 // 規約の表示は、層が用意したもの（GitHub で版管理しているページ）があればそちらを使う
 const legalHook = 'function openLegal(doc){';
 if (app.split(legalHook).length !== 2) fail('openLegal was not found exactly once');

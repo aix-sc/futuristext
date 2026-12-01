@@ -21,7 +21,7 @@ import { auth, db, fns, track } from './firebase';
 import { ADULT_AGE, ageOn } from './age';
 import { L } from './i18n';
 
-export type View = 'none' | 'cta' | 'phone' | 'onboard' | 'emailWait' | 'signin' | 'account' | 'upgrade' | 'notice';
+export type View = 'none' | 'cta' | 'phone' | 'onboard' | 'emailWait' | 'signin' | 'upgrade' | 'notice';
 
 export interface Profile {
   attribute?: string;
