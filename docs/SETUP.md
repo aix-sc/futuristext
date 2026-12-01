@@ -281,3 +281,11 @@ firebase deploy --only functions --project futuristext-prod
 4. https://textbook.aix.sc/contact から送ったお問い合わせが、hey@aix.sc にメールで届く。
 5. 翌日、Google Cloud の課金のダッシュボードと、Firebase コンソール →「Functions」→「ダッシュボード」で関数ごとの呼び出し回数を見る（特定の関数だけが極端に多くないか）。
    - 4章でログを WARNING 以上に絞ったため、呼び出しの回数はログではなく、この画面（Cloud Monitoring の数値）で確かめます。
+
+## リンクのプレビュー（任意）
+
+- Wikipedia へのリンクは、マウスを重ねると記事の要約（代表画像・題名・冒頭）を出します。設定は要りません。
+- ほかのサイトへのリンクは、既定ではサイト名とリンクの文字だけを出します。
+  スクショを出すときは、外部の撮影サービスの利用条件と料金を確かめたうえで、
+  `packages/web/src/config.ts` の `LINK_SHOT` に画像の URL（`{url}` にリンク先が入る）を書きます。
+  例（thum.io）：`https://image.thum.io/get/width/640/crop/900/{url}`

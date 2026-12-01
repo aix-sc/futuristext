@@ -17,6 +17,7 @@ import { CTA_DELAY_MS, LINKS } from './config';
 import { initAuth, isAdmin, isOnboarded, isPaid, open, partnerRoles, photoURL, state, whenReady } from './store';
 import { L, appLang, lang, setOverlayLang } from './i18n';
 import { type Detail, watchDetail } from './preview';
+import { initLinkPreview } from './linkpreview';
 import './styles/layer.scss';
 
 type Resolver = (name: string, value: unknown) => void;
@@ -411,6 +412,7 @@ function boot(): void {
   setupMenuBar();
   watchSettings();
   watchDetail(() => w.__ftApp?.detail() ?? null);
+  initLinkPreview();
   document.addEventListener('click', onClickCapture, true);
   setTimeout(requireSignup, CTA_DELAY_MS);
 

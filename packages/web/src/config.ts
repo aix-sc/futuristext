@@ -30,3 +30,11 @@ export const PHONE_COUNTRIES = [
 ];
 
 export const FUNCTIONS_REGION = 'asia-northeast1';
+
+/**
+ * ほかのサイトへのリンクのプレビューに使う、外部の撮影サービスの画像の URL（{url} にリンク先が入る）。
+ * 空のときはスクショを出さず、サイト名とリンクの文字だけを出す。
+ * 例（thum.io）：'https://image.thum.io/get/width/640/crop/900/{url}'
+ * 撮影サービスの利用条件と料金を確かめてから設定すること（docs/SETUP.md）。
+ */
+export const LINK_SHOT: string = '';
