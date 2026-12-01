@@ -158,13 +158,13 @@ for (const [from, to] of ttsPatches) {
   if (app.split(from).length !== 2) fail('renderDetail was not found exactly once');
   app = app.replace(from, 'function renderDetail(){ if(window.__ftOnState) setTimeout(window.__ftOnState,0);');
 }
-// メニューの「ツール」タブは「Doc」にする（中身は層の src/doc.ts。誰でも読める）
+// メニューの「ツール」タブは「文書（Docs）」にする（層の src/doc.ts が、本体のツールの説明を章に分けて組み直す。誰でも読める）
 {
   const docPatches = [
-    ['toolsTitle:["ツール","Tools"]', 'toolsTitle:["Doc","Doc"]'],
+    ['toolsTitle:["ツール","Tools"]', 'toolsTitle:["文書","Docs"]'],
     // メニューの「更新」は「更新履歴」と呼ぶ
     ['logTitle:["更新","Versions"]', 'logTitle:["更新履歴","Version history"]'],
-    ['else if(t==="tools") renderTools();', 'else if(t==="tools"){ if(window.__ftRenderDoc) window.__ftRenderDoc($("toolsBody")); else renderTools(); }'],
+    ['else if(t==="tools") renderTools();', 'else if(t==="tools"){ renderTools(); if(window.__ftRenderDoc) window.__ftRenderDoc($("toolsBody"),$("toolsBody").innerHTML); }'],
   ];
   for (const [from, to] of docPatches) {
     if (app.split(from).length !== 2) fail(`the Doc hook was not found exactly once: ${from.slice(0, 40)}`);

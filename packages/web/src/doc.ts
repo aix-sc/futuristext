@@ -1,7 +1,7 @@
 /**
- * メニューの「Doc」タブ（本体の「ツール」タブを置き換える）。
+ * メニューの「文書（Docs）」タブ（本体の「ツール」タブを置き換える）。
  * 目次：1. Getting Started／2. Cross-fictional Spatio-Temporal Coding（MCP・CLI）／3. Direct URL／4. Dataset
- * 3 以外はまだ書いていない（TBD）。
+ * 2 は、本体の「ツール」に書いてあった説明（renderTools の出力）を章に分けて入れる。1・4 はまだ書いていない（TBD）。
  */
 import { L } from './i18n';
 
@@ -92,11 +92,54 @@ function urlSection(): string {
     </ul>`;
 }
 
-function body(id: string): string {
-  return id === 'doc-url' ? urlSection() : TBD();
+/** MCP・CLI は有償版の機能で、アカウントのトークンを使う */
+const accessNote = () =>
+  `<p class="note doc-access">${L(
+    'MCP と CLI は有償版（GitHub Sponsors でのご支援）の機能です。使うときは、「アカウントと設定」に表示されるトークン（シークレット）を設定します。いまは準備中で、公開したらこのページからダウンロードできるようにします。',
+    'MCP and CLI are paid features (supporting us on GitHub Sponsors). To use them, you set the token (secret) shown in Account and settings. They are in preparation; once released, you will be able to download them from this page.',
+  )}</p>`;
+
+/** 本体の「ツール」の説明を、章ごとに分ける（並びは本体の renderTools の順：とは／提供のかたち／道具／進め方／違い／運用） */
+function splitTools(html: string): Record<string, string> {
+  const out: Record<string, string> = { 'doc-coding': '', 'doc-mcp': '', 'doc-cli': '' };
+  if (!html) return out;
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  const secs = [...box.querySelectorAll(':scope > section')];
+  const inner = (sec: Element | undefined) => {
+    if (!sec) return '';
+    const c = sec.cloneNode(true) as Element;
+    c.querySelector('h2')?.replaceWith(Object.assign(document.createElement('h3'), { textContent: c.querySelector('h2')?.textContent ?? '' }));
+    return c.innerHTML;
+  };
+  const [about, offer, tools, roadmap, diff, ops] = secs;
+  // 2：考え方・先行データとの違い・進め方・運用
+  out['doc-coding'] = [about, diff, roadmap, ops].map(inner).join('');
+  // MCP・CLI：「提供のかたち」の該当の項目と、道具の表・CLI の例
+  const li = (name: string) =>
+    [...(offer?.querySelectorAll('li') ?? [])].find((x) => x.querySelector('b')?.textContent?.trim() === name)?.innerHTML ?? '';
+  const mcp = li('MCP');
+  const cli = li('CLI');
+  const toolsCopy = tools?.cloneNode(true) as Element | undefined;
+  const cliNote = toolsCopy?.querySelector('p.note');
+  const cliNoteHTML = cliNote?.outerHTML ?? '';
+  cliNote?.remove();
+  toolsCopy?.querySelector('h2')?.replaceWith(
+    Object.assign(document.createElement('h4'), { textContent: tools?.querySelector('h2')?.textContent ?? '' }),
+  );
+  out['doc-mcp'] = (mcp ? `<p>${mcp}</p>` : '') + (toolsCopy?.innerHTML ?? '') + accessNote();
+  out['doc-cli'] = (cli ? `<p>${cli}</p>` : '') + cliNoteHTML + accessNote();
+  return out;
 }
 
-export function renderDoc(el: HTMLElement): void {
+let parts: Record<string, string> = {};
+function body(id: string): string {
+  if (id === 'doc-url') return urlSection();
+  return parts[id] || TBD();
+}
+
+export function renderDoc(el: HTMLElement, tools = ''): void {
+  parts = splitTools(tools);
   const secs = SECS();
   const toc = secs
     .map(
@@ -111,12 +154,12 @@ export function renderDoc(el: HTMLElement): void {
       (s, i) =>
         `<section class="doc-sec" id="${s.id}"><h2 class="pt-sub">${i + 1}. ${esc(s.title)}</h2>${
           s.sub
-            ? TBD() + s.sub.map((x) => `<section class="doc-sec" id="${x.id}"><h3>${esc(x.title)}</h3>${body(x.id)}</section>`).join('')
+            ? body(s.id) + s.sub.map((x) => `<section class="doc-sec" id="${x.id}"><h3>${esc(x.title)}</h3>${body(x.id)}</section>`).join('')
             : body(s.id)
         }</section>`,
     )
     .join('');
-  el.innerHTML = `<header class="pt-head"><h1>Doc</h1><p class="pt-lead">${L(
+  el.innerHTML = `<header class="pt-head"><h1>${L('文書', 'Docs')}</h1><p class="pt-lead">${L(
     '未来の教科書の使い方と、データ・道具の説明です。',
     'How to use FuturisText, and notes on its data and tools.',
   )}</p></header>

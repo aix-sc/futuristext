@@ -356,7 +356,7 @@ const TAB_ICONS: Record<string, string> = {
   ptLog: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
   ptAdd: '<path d="M12 5v14M5 12h14"/>',
   ptIdea: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/>',
-  // Doc：文書
+  // Docs：文書
   ptTools: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 16h6"/>',
   ptRes: '<path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.2 1.2 0 0 0 1 1.5h12a1.2 1.2 0 0 0 1-1.5l-5.5-9.5v-6"/><path d="M7.5 15h9"/>',
   ptHist: '<path d="M4 6h10M4 11h7M4 16h5"/><circle cx="16" cy="15" r="3.5"/><path d="M18.6 17.6 21 20"/>',
@@ -462,11 +462,11 @@ function boot(): void {
   watchDetail(() => w.__ftApp?.detail() ?? null);
   initLinkPreview();
   initDeepLink();
-  // メニューの「Doc」タブ（本体の「ツール」を置き換える）。言語を切り替えたら描き直す
-  (window as unknown as { __ftRenderDoc?: (el: HTMLElement) => void }).__ftRenderDoc = renderDoc;
+  // メニューの「Docs」タブ（本体の「ツール」を置き換える）。言語を切り替えたら、本体に描き直してもらう
+  (window as unknown as { __ftRenderDoc?: (el: HTMLElement, tools: string) => void }).__ftRenderDoc = renderDoc;
   window.addEventListener('langchange', () => {
     const el = $('toolsBody');
-    if (el && !el.hidden) renderDoc(el);
+    if (el && !el.hidden) w.__ftApp?.showPanelTab('tools');
   });
   // プレビューで使う先へ、前もって接続を開いておく（初回の表示を速くする）
   ['https://www.wikidata.org', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org', 'https://ja.wikipedia.org', 'https://en.wikipedia.org'].forEach(
