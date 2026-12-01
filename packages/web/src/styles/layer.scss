@@ -33,17 +33,37 @@ html:not(.ft-admin):not(.ft-partner) #ftDash { display: none !important; }
 .ft-danger { color: #b3261e !important; }
 // 有償版の機能には鍵の印
 html:not(.ft-paid) .pr-opt > span::after { content: ' ⦿'; font-size: .7em; opacity: .6; }
-// メニューの中の見出し：H2 と H3 の違いが分かるように、上の余白を広げ、H3 は太字にする
-#srcPanel .srcbody {
-  h2 { margin-top: 40px !important; margin-bottom: 12px !important; }
-  h3 { margin-top: 28px !important; margin-bottom: 8px !important; font-size: 15px !important; font-weight: 700 !important; color: $ink; letter-spacing: 0; }
-  h2:first-child, h3:first-child, section:first-child > h2:first-child, section:first-child > h3:first-child,
-  header + section > h2:first-child, nav + section > h2:first-child { margin-top: 8px !important; }
+@mixin menu-h2 {
+  font-family: var(--f-display) !important; font-weight: var(--fw-display-s, 400) !important; font-size: 16px !important; line-height: 1.4;
+  margin: 40px 0 14px !important; padding-left: 10px; border-left: 3px solid $accent; color: $ink; letter-spacing: 0;
 }
+@mixin menu-h3 {
+  font-family: var(--f-body); font-weight: 700 !important; font-size: 15px !important; line-height: 1.6; letter-spacing: 0;
+  margin: 28px 0 8px !important; padding: 0; border: 0; color: $ink;
+}
+// メニューの中の見出しは、どのタブもプロジェクトのタブと同じ形にそろえる
+// H1＝大きく細い字／H2＝左に色の線（プロジェクトの「背景」などと同じ）／H3＝太字15px／H4＝太字13px・薄い色
+// 設定のタブ（#setBody）の見出しは、入力欄の名前なので対象にしない
+#srcPanel .srcbody:not(#setBody) {
+  h2, h2.pt-sub { @include menu-h2; }
+  h3 { @include menu-h3; }
+  h4 {
+    font-family: var(--f-body); font-weight: 700 !important; font-size: 13px !important; line-height: 1.6; letter-spacing: .02em;
+    margin: 18px 0 6px !important; color: $muted;
+  }
+  h2:first-child, h3:first-child, h4:first-child { margin-top: 12px !important; }
+  header.pt-head + * > h2:first-child, nav + section > h2:first-child { margin-top: 20px !important; }
+}
+// 情報源・アイディアは、章の見出しが h3（その下が h4）で書かれているので、プロジェクトの H2・H3 と同じ見た目にする
+#srcPanel #infoBody.srcbody:not(#setBody) section > h3:first-child { @include menu-h2; }
+#srcPanel #infoBody.srcbody:not(#setBody) section h4 { @include menu-h3; }
+#srcPanel #ideaBody.srcbody:not(#setBody) form > h3 { @include menu-h2; }
+#srcPanel #ideaBody .idea-head h1 { font-family: var(--f-display); font-weight: var(--fw-display, 300); font-size: 26px; line-height: 1.3; }
+
 // Doc（メニュー）
 .doc-toc { background: color-mix(in srgb, $line 30%, transparent); border-radius: 8px; padding: 12px 16px;
   ol, ul { list-style: none; margin: 0; padding: 0; } ul { padding-left: 1.4em; } li { margin: 4px 0; } }
-.doc-sec { scroll-margin-top: 16px; h4 { margin: 12px 0 4px; font-size: 12px; color: $muted; letter-spacing: .04em; } }
+.doc-sec { scroll-margin-top: 16px; }
 .doc-url-table td, .doc-url-table th { vertical-align: top; }
 .doc-url-table code, .doc-examples code { font-size: 12px; overflow-wrap: anywhere; }
 
