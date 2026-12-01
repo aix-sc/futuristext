@@ -29,5 +29,4 @@ export const PHONE_COUNTRIES = [
   { code: '+1', ja: '米国', en: 'United States' },
 ];
 
-export const ADMIN_EMAIL = 'y@aix.sc';
 export const FUNCTIONS_REGION = 'asia-northeast1';

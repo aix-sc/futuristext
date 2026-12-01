@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { serverTimestamp } from 'firebase/firestore';
 import { ADULT_AGE, ageOn } from '../age';
 import { LINKS } from '../config';
-import { authErrorText, linkGoogle, saveProfile, sendEmailLink, state, switchToLinkedGoogle } from '../store';
+import { authErrorText, linkGoogle, saveProfile, sendEmailLink, state, switchToLinkedGoogle, syncAccess } from '../store';
 import { track } from '../firebase';
 import { L, lang } from '../i18n';
 
@@ -86,6 +86,7 @@ async function submit() {
       const email = await linkGoogle();
       await saveProfile({ ...base, email, emailMethod: 'google', onboardStage: 'done', onboardedAt: serverTimestamp() });
       track('onboarding_complete', { method: 'google', attribute: f.attribute });
+      await syncAccess();
       state.notice = L('サインアップが完了しました。ようこそ、未来の教科書へ。', 'Sign-up is complete. Welcome to FuturisText.');
       state.view = 'notice';
     } else {

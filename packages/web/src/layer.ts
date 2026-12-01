@@ -243,7 +243,7 @@ function boot(): void {
     applyClasses();
   });
   watch(
-    () => [state.user?.uid, state.user?.emailVerified, state.profile?.plan, (state.profile?.roles ?? []).join(',')],
+    () => [state.user?.uid, state.admin, state.profile?.plan, (state.profile?.roles ?? []).join(','), state.langTick],
     applyClasses,
   );
   // 案内やサインアップの画面を出しているあいだは、後ろの教科書をクリックもキーボードも受け付けない状態にする

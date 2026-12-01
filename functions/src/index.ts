@@ -36,7 +36,13 @@ const GEMINI_MODEL = defineString('GEMINI_MODEL', { default: 'gemini-2.5-flash' 
 /** 1人1日あたりの AI 呼び出しの上限 */
 const AI_DAILY_LIMIT = defineString('AI_DAILY_LIMIT', { default: '100' });
 /** 管理者のメールアドレス（確認済みのもの） */
+/**
+ * 最初の管理者。管理者の一覧（Firestore の admins）が空のときだけ、このアドレスの人が sync したときに一覧へ加える。
+ * 一覧ができたあとは使わない（管理者は画面から追加・削除する）。
+ */
 const ADMIN_EMAIL = defineString('ADMIN_EMAIL', { default: 'y@aix.sc' });
+/** 公開版の URL（招待メールに書く） */
+const SITE_URL = defineString('SITE_URL', { default: 'https://textbook.aix.sc' });
 /** 支援を受ける GitHub アカウント */
 const SPONSORABLE_LOGIN = defineString('SPONSORABLE_LOGIN', { default: 'aerodynamics' });
 
@@ -75,8 +81,9 @@ function ageOn(birthdate: string | undefined, now = new Date()): number | null {
   return age;
 }
 
-function isAdminToken(token: { email?: string; email_verified?: boolean } | undefined): boolean {
-  return !!token && token.email_verified === true && token.email === ADMIN_EMAIL.value();
+/** 管理者かどうかは、カスタムクレーム admin で決める（access 関数の sync が admins の一覧に合わせて付け外しする） */
+function isAdminToken(token: { admin?: boolean } | undefined): boolean {
+  return !!token && token.admin === true;
 }
 
 function normalizeInput(input: unknown): Msg[] {
@@ -227,7 +234,7 @@ export const ask = onCall(
   async (req) => {
     if (!req.auth) throw new HttpsError('unauthenticated', 'sign in');
     const uid = req.auth.uid;
-    const admin = isAdminToken(req.auth.token as { email?: string; email_verified?: boolean });
+    const admin = isAdminToken(req.auth.token as { admin?: boolean });
     const snap = await db.doc(`users/${uid}`).get();
     const prof = snap.data() ?? {};
     if (!admin) {
@@ -252,23 +259,231 @@ export const ask = onCall(
 );
 
 /** 提携先アカウントに A〜D の権限を付ける（管理者のみ） */
-export const setPartnerRoles = onCall(
-  { maxInstances: 2, concurrency: 5, timeoutSeconds: 20 },
+/* ───────── 管理者・招待・提携先の権限（access） ───────── */
+
+const ROLE_SET = ['A', 'B', 'C', 'D'];
+const normEmail = (e: unknown): string => String(e ?? '').trim().toLowerCase();
+const validEmail = (e: string): boolean => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 200;
+
+async function userByEmail(email: string) {
+  try {
+    return await getAuth().getUserByEmail(email);
+  } catch {
+    return null;
+  }
+}
+
+/** その人のカスタムクレーム admin を、管理者の一覧に合わせる */
+async function applyAdminClaim(uid: string, admin: boolean): Promise<void> {
+  const u = await getAuth().getUser(uid);
+  const claims = { ...(u.customClaims ?? {}) } as Record<string, unknown>;
+  if (!!claims.admin === admin) return;
+  if (admin) claims.admin = true;
+  else delete claims.admin;
+  await getAuth().setCustomUserClaims(uid, claims);
+}
+
+/** 管理者・招待の権限をその利用者に反映する（確認済みのメールアドレスで照合する） */
+async function syncUser(uid: string, email: string): Promise<{ admin: boolean; roles: string[] }> {
+  const admins = db.collection('admins');
+  // 一覧が空なら、最初の管理者（ADMIN_EMAIL）を入れる
+  if (email && email === normEmail(ADMIN_EMAIL.value()) && (await admins.limit(1).get()).empty) {
+    await admins.doc(email).set({ email, addedBy: 'bootstrap', addedAt: FieldValue.serverTimestamp() });
+  }
+  const admin = !!email && (await admins.doc(email).get()).exists;
+  await applyAdminClaim(uid, admin);
+
+  const userRef = db.doc(`users/${uid}`);
+  let roles = (((await userRef.get()).get('roles') as string[] | undefined) ?? []).filter((r) => ROLE_SET.includes(r));
+  if (email) {
+    const pending = await db.collection('invites').where('email', '==', email).where('status', '==', 'pending').get();
+    for (const d of pending.docs) {
+      const add = ((d.get('roles') as string[] | undefined) ?? []).filter((r) => ROLE_SET.includes(r));
+      roles = [...new Set([...roles, ...add])].sort();
+      await d.ref.update({ status: 'accepted', uid, acceptedAt: FieldValue.serverTimestamp() });
+    }
+    if (!pending.empty) await userRef.set({ roles }, { merge: true });
+  }
+  return { admin, roles };
+}
+
+async function sendMail(to: string, subject: string, text: string): Promise<void> {
+  const day = jstDay();
+  const logRef = db.doc(`mailLog/${day}`);
+  const ok = await db.runTransaction(async (tx) => {
+    const n = ((await tx.get(logRef)).get('invites') as number | undefined) ?? 0;
+    if (n >= MAIL_DAILY_LIMIT) return false;
+    tx.set(logRef, { day, invites: n + 1 }, { merge: true });
+    return true;
+  });
+  if (!ok) throw new HttpsError('resource-exhausted', 'mail_daily_limit');
+  await createTransport(SMTP_URL.value()).sendMail({ from: MAIL_FROM.value(), to, replyTo: NOTIFY_TO.value(), subject, text });
+}
+
+function inviteMail(lang: string, roles: string[], admin: boolean): { subject: string; text: string } {
+  const url = `${SITE_URL.value()}/?lang=${lang === 'en' ? 'en' : 'ja'}`;
+  const names: Record<string, [string, string]> = {
+    A: ['A リンク・紹介', 'A Links and referrals'],
+    B: ['B コンテンツの提供', 'B Content provision'],
+    C: ['C 企業様との共同研究', 'C Joint research with companies'],
+    D: ['D 地域版の制作', 'D Regional editions'],
+  };
+  const list = [...(admin ? [['管理者', 'Administrator'] as [string, string]] : []), ...roles.map((r) => names[r])];
+  if (lang === 'en') {
+    return {
+      subject: 'Your invitation to FuturisText',
+      text: [
+        'You have been invited to FuturisText (未来の教科書).',
+        '',
+        `Access: ${list.map((x) => x[1]).join(', ')}`,
+        '',
+        `1. Open ${url}`,
+        '2. Sign up with your phone number.',
+        '3. In the last step, register this email address (by email link or with Google).',
+        'The access above is added automatically when you finish.',
+        '',
+        'If you did not expect this email, you can ignore it.',
+        '— FuturisText (operated by AERODYNAMIC)',
+      ].join('\n'),
+    };
+  }
+  return {
+    subject: '【未来の教科書】ご招待',
+    text: [
+      '未来の教科書（FuturisText）にご招待します。',
+      '',
+      `付与される権限：${list.map((x) => x[0]).join('・')}`,
+      '',
+      `1. ${url} を開きます。`,
+      '2. 電話番号でサインアップします。',
+      '3. 最後の手順で、このメールアドレスを登録します（メールのリンク、または Google）。',
+      '完了すると、上の権限が自動で付きます。',
+      '',
+      'お心当たりのない場合は、このメールは破棄してください。',
+      '— 未来の教科書（運営：AERODYNAMIC）',
+    ].join('\n'),
+  };
+}
+
+/**
+ * 管理者・招待・提携先の権限をまとめて扱う。
+ *   sync（サインインした人なら誰でも）… 自分の管理者の権限と、招待の権限を反映する
+ *   list / addAdmin / removeAdmin / invite / revokeInvite / setRoles（管理者だけ）
+ */
+export const access = onCall(
+  { maxInstances: 3, concurrency: 10, timeoutSeconds: 30, secrets: [SMTP_URL] },
   async (req) => {
-    if (!isAdminToken(req.auth?.token as { email?: string; email_verified?: boolean } | undefined)) {
-      throw new HttpsError('permission-denied', 'admin only');
+    if (!req.auth) throw new HttpsError('unauthenticated', 'sign in');
+    const token = req.auth.token as { email?: string; email_verified?: boolean; admin?: boolean };
+    const data = (req.data ?? {}) as { action?: string; email?: string; phone?: string; roles?: string[]; admin?: boolean; lang?: string; id?: string };
+    const myEmail = token.email_verified ? normEmail(token.email) : '';
+
+    if (data.action === 'sync') return syncUser(req.auth.uid, myEmail);
+
+    if (!isAdminToken(token)) throw new HttpsError('permission-denied', 'admin only');
+
+    if (data.action === 'list') {
+      const [admins, invites, partners] = await Promise.all([
+        db.collection('admins').orderBy('email').get(),
+        db.collection('invites').orderBy('createdAt', 'desc').limit(200).get(),
+        db.collection('users').where('roles', 'array-contains-any', ROLE_SET).limit(500).get(),
+      ]);
+      const ms = (v: unknown) => (v as { toMillis?: () => number } | undefined)?.toMillis?.() ?? null;
+      const partnerRows = await Promise.all(
+        partners.docs.map(async (d) => {
+          let phone = '';
+          try {
+            phone = (await getAuth().getUser(d.id)).phoneNumber ?? '';
+          } catch {
+            /* 消えたアカウント */
+          }
+          return { uid: d.id, email: (d.get('email') as string) ?? '', phone, roles: (d.get('roles') as string[]) ?? [] };
+        }),
+      );
+      return {
+        me: myEmail,
+        admins: admins.docs.map((d) => ({ email: d.get('email') as string, addedBy: d.get('addedBy') as string, addedAt: ms(d.get('addedAt')) })),
+        invites: invites.docs.map((d) => ({
+          id: d.id,
+          email: d.get('email') as string,
+          roles: (d.get('roles') as string[]) ?? [],
+          admin: !!d.get('admin'),
+          status: d.get('status') as string,
+          invitedBy: d.get('invitedBy') as string,
+          createdAt: ms(d.get('createdAt')),
+          acceptedAt: ms(d.get('acceptedAt')),
+        })),
+        partners: partnerRows,
+      };
     }
-    const { email, phone, roles } = (req.data ?? {}) as { email?: string; phone?: string; roles?: string[] };
-    const valid = (roles ?? []).filter((r) => ['A', 'B', 'C', 'D'].includes(r));
-    let target;
-    try {
-      target = email ? await getAuth().getUserByEmail(email) : phone ? await getAuth().getUserByPhoneNumber(phone) : null;
-    } catch {
-      target = null;
+
+    if (data.action === 'addAdmin' || data.action === 'removeAdmin') {
+      const email = normEmail(data.email);
+      if (!validEmail(email)) throw new HttpsError('invalid-argument', 'email');
+      const ref = db.collection('admins').doc(email);
+      if (data.action === 'addAdmin') {
+        await ref.set({ email, addedBy: myEmail, addedAt: FieldValue.serverTimestamp() });
+      } else {
+        if (email === myEmail) throw new HttpsError('failed-precondition', 'cannot_remove_self');
+        const count = (await db.collection('admins').count().get()).data().count;
+        if (count <= 1) throw new HttpsError('failed-precondition', 'last_admin');
+        await ref.delete();
+      }
+      const u = await userByEmail(email);
+      if (u) await applyAdminClaim(u.uid, data.action === 'addAdmin');
+      return { ok: true, registered: !!u };
     }
-    if (!target) throw new HttpsError('not-found', 'user not found');
-    await db.doc(`users/${target.uid}`).set({ roles: valid }, { merge: true });
-    return { uid: target.uid, roles: valid };
+
+    if (data.action === 'invite') {
+      const email = normEmail(data.email);
+      if (!validEmail(email)) throw new HttpsError('invalid-argument', 'email');
+      const roles = [...new Set((data.roles ?? []).filter((r) => ROLE_SET.includes(r)))].sort();
+      const admin = data.admin === true;
+      if (!roles.length && !admin) throw new HttpsError('invalid-argument', 'roles');
+      if (admin) await db.collection('admins').doc(email).set({ email, addedBy: myEmail, addedAt: FieldValue.serverTimestamp() });
+      const ref = await db.collection('invites').add({
+        email,
+        roles,
+        admin,
+        status: 'pending',
+        invitedBy: myEmail,
+        lang: data.lang === 'en' ? 'en' : 'ja',
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      // すでに登録済みの人には、その場で権限を付ける
+      const u = await userByEmail(email);
+      if (u && u.emailVerified) await syncUser(u.uid, email);
+      const m = inviteMail(data.lang ?? 'ja', roles, admin);
+      await sendMail(email, m.subject, m.text);
+      return { ok: true, id: ref.id, registered: !!u };
+    }
+
+    if (data.action === 'revokeInvite') {
+      const ref = db.collection('invites').doc(String(data.id ?? ''));
+      const snap = await ref.get();
+      if (!snap.exists) throw new HttpsError('not-found', 'invite');
+      if (snap.get('status') !== 'pending') throw new HttpsError('failed-precondition', 'not_pending');
+      await ref.update({ status: 'revoked', revokedBy: myEmail, revokedAt: FieldValue.serverTimestamp() });
+      return { ok: true };
+    }
+
+    if (data.action === 'setRoles') {
+      const roles = [...new Set((data.roles ?? []).filter((r) => ROLE_SET.includes(r)))].sort();
+      const email = normEmail(data.email);
+      let target = email ? await userByEmail(email) : null;
+      if (!target && data.phone) {
+        try {
+          target = await getAuth().getUserByPhoneNumber(String(data.phone).trim());
+        } catch {
+          target = null;
+        }
+      }
+      if (!target) throw new HttpsError('not-found', 'user not found');
+      await db.doc(`users/${target.uid}`).set({ roles }, { merge: true });
+      return { uid: target.uid, roles };
+    }
+
+    throw new HttpsError('invalid-argument', 'action');
   },
 );
 
@@ -277,7 +492,7 @@ export const setPartnerRoles = onCall(
  * BigQuery の読み取りは1回あたり最大 1GB に制限する。
  */
 export const adminCosts = onCall({ maxInstances: 1, concurrency: 5, timeoutSeconds: 60 }, async (req) => {
-  if (!isAdminToken(req.auth?.token as { email?: string; email_verified?: boolean } | undefined)) {
+  if (!isAdminToken(req.auth?.token as { admin?: boolean } | undefined)) {
     throw new HttpsError('permission-denied', 'admin only');
   }
   const days = Math.min(Math.max(Number((req.data as { days?: number } | null)?.days) || 30, 1), 92);

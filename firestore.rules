@@ -46,6 +46,9 @@ service cloud.firestore {
     match /usage/{id} { allow read, write: if false; }
     match /costs/{id} { allow read, write: if false; }
     match /mailLog/{id} { allow read, write: if false; }
+    // 管理者の一覧と招待は、Cloud Functions（access）だけが読み書きする
+    match /admins/{id} { allow read, write: if false; }
+    match /invites/{id} { allow read, write: if false; }
 
     // 教科書の本体が使うデータ（claude.ai から移したもの）。本体の collection 名に app_ を付けて置く。
     //   _uid … 書いた人（層が自動で付ける）。本人は自分の書いたものを直せる・消せる
@@ -53,7 +56,8 @@ service cloud.firestore {
     //   投稿は誰でも読める種類だけ公開：requests の type=='idea'、feedback の kind=='vote'
     //   それ以外（依頼・評価・通知の宛先など）は管理者と本人だけ
     function isAdmin() {
-      return signedIn() && request.auth.token.email == 'y@aix.sc' && request.auth.token.email_verified == true;
+      // 管理者は、管理者の一覧（admins）に合わせてサーバーが付けるカスタムクレーム admin で決める
+      return signedIn() && request.auth.token.get('admin', false) == true;
     }
     function owns() { return signedIn() && resource.data._uid == request.auth.uid; }
     function stampsSelf() { return signedIn() && request.resource.data._uid == request.auth.uid; }

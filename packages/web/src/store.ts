@@ -18,7 +18,6 @@ import {
 import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { auth, db, fns, track } from './firebase';
-import { ADMIN_EMAIL } from './config';
 import { ADULT_AGE, ageOn } from './age';
 import { L } from './i18n';
 
@@ -51,12 +50,34 @@ export const state = reactive({
   error: '',
   /** サインアップを求める時間（最初の1分）が過ぎたか。過ぎたら、サインアップするまで画面を閉じられない */
   gate: false,
+  /** 管理者か（サーバーが付けるカスタムクレーム admin） */
+  admin: false,
   /** 本体の言語が切り替わるたびに増やす（画面を描き直すため） */
   langTick: 0,
 });
 
-export const isAdmin = (): boolean =>
-  !!state.user && state.user.emailVerified && state.user.email === ADMIN_EMAIL;
+export const isAdmin = (): boolean => !!state.user && state.admin;
+
+/**
+ * 管理者の一覧と招待の権限を、自分のアカウントに反映してもらい（access の sync）、
+ * 付け外しされたカスタムクレームを読み直す。サインインのたび・オンボーディングの完了時に呼ぶ。
+ */
+export async function syncAccess(): Promise<void> {
+  const u = auth.currentUser;
+  if (!u) {
+    state.admin = false;
+    return;
+  }
+  try {
+    state.admin = (await u.getIdTokenResult()).claims.admin === true;
+    if (u.email && u.emailVerified) {
+      await httpsCallable(fns, 'access')({ action: 'sync' });
+      state.admin = (await u.getIdTokenResult(true)).claims.admin === true;
+    }
+  } catch {
+    /* つながらないときは、いまのクレームのまま */
+  }
+}
 export const isOnboarded = (): boolean => !!state.profile?.onboardedAt;
 export const isPaid = (): boolean => isAdmin() || state.profile?.plan === 'paid';
 export const isMinor = (): boolean => {
@@ -176,6 +197,7 @@ async function completeEmailLink(): Promise<void> {
         { merge: true },
       );
       track('onboarding_complete', { method: 'email' });
+      await syncAccess();
       state.notice = L('メールアドレスを確認しました。サインアップが完了しました。', 'Your email is confirmed. Sign-up is complete.');
       state.view = 'notice';
     } else if (mode === 'link') {
@@ -264,6 +286,11 @@ export function initAuth(): void {
           state.view = 'notice';
         }
         refreshPlanIfStale();
+        // 管理者のクレームは、まず手元のトークンで決め、sync の結果で更新する（画面の表示は待たせない）
+        state.admin = (await u.getIdTokenResult().catch(() => null))?.claims.admin === true;
+        void syncAccess();
+      } else {
+        state.admin = false;
       }
       if (!state.ready) {
         state.ready = true;

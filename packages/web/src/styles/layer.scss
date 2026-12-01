@@ -190,6 +190,12 @@ html:not(.ft-paid) .pr-opt { cursor: pointer; }
 .ft-dash-card { border-left: 4px solid $accent; padding: 8px 12px; margin: 10px 0; background: rgba(0, 0, 0, .02); }
 .ft-dash-k { font-weight: 700; margin: 0; }
 .ft-dash-admin { margin-top: 20px; border-top: 1px solid $line; padding-top: 8px; }
+.ft-access h4 { margin-top: 20px; }
+.ft-access .ft-row { margin: 6px 0; align-items: center; .ft-btn { margin-top: 0; } }
+.ft-ok { color: #1f7a4a; }
+.ft-tag { display: inline-block; margin-left: 6px; font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid $line; color: $muted; }
+.ft-tag.pending { border-color: $accent; color: $accent; }
+.ft-tag.accepted { border-color: #1f7a4a; color: #1f7a4a; }
 .ft-costs-bar { align-items: center; margin: 4px 0 8px; .ft-btn { margin-top: 0; } }
 .ft-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 8px 0; }
 .ft-kpi { border: 1px solid $line; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
