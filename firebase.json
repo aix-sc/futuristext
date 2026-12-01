@@ -24,6 +24,22 @@
       {
         "source": "/contact",
         "destination": "/contact.html"
+      },
+      {
+        "source": "/e/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/t/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/c/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/s/**",
+        "destination": "/index.html"
       }
     ],
     "headers": [

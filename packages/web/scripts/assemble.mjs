@@ -77,6 +77,25 @@ app = app.replace(
     'return {id:e.id,title:e.ja.title,titleEn:e.en?e.en.title:null,t:e.t,subs:e.subs.slice(),' +
     'meta:m?JSON.parse(JSON.stringify(m)):null,sources:(e.sources||[]).map(function(x){return {title:x.title,url:x.url};})};},' +
     'rebuildChrono:function(){if(typeof SS_ON!=="undefined"&&SS_ON&&SS.plan){ssChronoBuild();ssChronoSync();}},' +
+    // URL での指定（src/deeplink.ts）：プリセット・コレクション・年・出来事・画面
+    'presets:function(){return allPresets().filter(function(x){return x.kind==="curated"||x.kind==="custom";})' +
+    '.map(function(x){return {key:x.key,ja:x.p.ja||"",en:x.p.en||""};});},' +
+    'collections:function(){return SUBJ.map(function(x){return {k:x.k,ja:x.ja,en:x.en};});},' +
+    'applyTopic:function(k){applyPresetKey(k);},' +
+    'setFilter:function(o){if(o.subs&&o.subs.length)S.subs=new Set(o.subs);if(o.t0!=null)S.t0=o.t0;if(o.t1!=null)S.t1=o.t1;' +
+    'document.querySelectorAll("#presets .preset").forEach(function(y){y.classList.remove("on");});update();try{fitVisible();}catch(e){}},' +
+    'select:function(id){if(!BYID[id])return false;select(id,{zoom:true});return true;},' +
+    'play:function(id){try{ssStart("cur");}catch(e){return;}if(id&&BYID[id])setTimeout(function(){try{ssPick(id);}catch(e){}},600);},' +
+    'panel:function(k){if(window.v2Panel)window.v2Panel(k,true);},' +
+    'stories:function(id){openStories();if(id)openStory(id);},' +
+    'ask:function(){openChat();},' +
+    'tab:function(t){var b=document.querySelector(\'.tabs button[data-tab="\'+t+\'"]\');if(b)b.click();},' +
+    'current:function(){var on=document.querySelector("#presets .preset.on"),b=document.body.classList,f=fresh(),' +
+    'pre=SS_ON?(SS.key||(SS.saved&&SS.saved.on)||null):(on?on.dataset.k:null),src=SS_ON&&SS.saved?SS.saved.s:null;' +
+    'var subs=[...((src&&src.subs)||S.subs)],t0=src?src.t0:S.t0,t1=src?src.t1:S.t1;' +
+    'return {sel:S.sel||null,preset:pre,ss:!!SS_ON,story:$("storyPanel").hidden?null:(STORY_OPEN||""),' +
+    'chat:!$("chat").hidden,q:b.contains("v2-q"),v:b.contains("v2-v"),tab:S.tab||null,' +
+    'subs:subs,t0:t0,t1:t1,def:{subs:[...f.subs],t0:f.t0,t1:f.t1}};},' +
     'openEvent:function(id){if(!BYID[id])return false;S.sel=id;renderDetail();return true;},' +
     'events:function(){return EV.map(function(e){var m=mediaMeta(e);return {id:e.id,subs:e.subs.join(""),type:m?m.type:null,' +
     'wiki:m&&m.wiki||null,src:(e.sources||[]).map(function(x){return x.url;}).filter(function(u){return /wikipedia\.org/.test(u);})[0]||null};});}};',
@@ -132,6 +151,12 @@ ttsPatches.push(
 for (const [from, to] of ttsPatches) {
   if (app.split(from).length !== 2) fail(`the read-aloud hook was not found exactly once: ${from.slice(0, 40)}`);
   app = app.replace(from, to);
+}
+// URL を今の表示に合わせる（src/deeplink.ts）。詳細カードを描き直すたびに知らせる
+{
+  const from = 'function renderDetail(){';
+  if (app.split(from).length !== 2) fail('renderDetail was not found exactly once');
+  app = app.replace(from, 'function renderDetail(){ if(window.__ftOnState) setTimeout(window.__ftOnState,0);');
 }
 // 再生のときの右側の年表：件数の左に並べ替え（古い順／新しい順）のボタンを置く。押したときの処理は層（src/layer.ts）
 const chronoPatches = [

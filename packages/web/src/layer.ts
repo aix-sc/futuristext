@@ -19,6 +19,7 @@ import { L, appLang, lang, setOverlayLang } from './i18n';
 import { type Detail, watchDetail } from './preview';
 import { initLinkPreview } from './linkpreview';
 import { ensureLayerSettings } from './settings';
+import { initDeepLink } from './deeplink';
 import './styles/layer.scss';
 
 type Resolver = (name: string, value: unknown) => void;
@@ -463,6 +464,7 @@ function boot(): void {
   watchSettings();
   watchDetail(() => w.__ftApp?.detail() ?? null);
   initLinkPreview();
+  initDeepLink();
   // プレビューで使う先へ、前もって接続を開いておく（初回の表示を速くする）
   ['https://www.wikidata.org', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org', 'https://ja.wikipedia.org', 'https://en.wikipedia.org'].forEach(
     (href) => {

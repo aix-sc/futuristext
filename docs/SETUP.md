@@ -289,3 +289,21 @@ firebase deploy --only functions --project futuristext-prod
   スクショを出すときは、外部の撮影サービスの利用条件と料金を確かめたうえで、
   `packages/web/src/config.ts` の `LINK_SHOT` に画像の URL（`{url}` にリンク先が入る）を書きます。
   例（thum.io）：`https://image.thum.io/get/width/640/crop/900/{url}`
+
+## URL での指定（ダイレクトリンク）
+
+画面の状態は URL に書かれ、そのまま共有できます（アドレスバーの URL をコピーするだけ）。手で書くときは次のとおりです。
+
+| キー（略記） | 値 | 例 |
+|---|---|---|
+| `view`（`v`） | `play` 見る・再生／`filter` 絞る／`read` 読む／`stories` 読み物／`ask` 訊く／`map` 地図だけ | `view=read` |
+| `event`（`e`） | 出来事・作品の ID | `event=w001` |
+| `topic`（`t`） | プリセット。英語名から作る名前（一部でも1つに決まればよい）か `p0` のようなキー | `topic=beer-and-ipa`、`t=beer_ipa` |
+| `coll`（`c`） | データコレクション。1文字の記号（大文字・小文字を区別）か英語名。複数は `,` | `c=B`、`coll=japan,world` |
+| `years`（`y`） | 年の範囲。紀元前は負の数 | `y=1940~1950`、`y=-3000~500` |
+| `story`（`s`） | 読み物の ID | `story=b-sakoku` |
+| `tab` | 読むのタブ（`ov` 概説／`table` 年表／`fig`／`qa`／`calc`／`export`／`eval`） | `tab=ov` |
+
+- `view` を書かないときは `play`（読み物を指定したときは `stories`）。何も指定しなければ、いつもの画面で開きます。
+- ハッシュ（`/#e=w001`）や短いパス（`/e/w001`、`/t/history-of-ai`、`/c/B`、`/s/b-sakoku`）でも書けます。
+- 例：`https://textbook.aix.sc/?event=w001`、`https://textbook.aix.sc/e/w001`、`https://textbook.aix.sc/?view=read&topic=history-of-ai&tab=table`
