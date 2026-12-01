@@ -146,6 +146,7 @@ function applyClasses(): void {
   root.classList.toggle('ft-paid', isPaid());
   root.classList.toggle('ft-signed', !!state.user);
   paintAccountButtons();
+  paintMenuBar();
   if (isAdmin()) w.__ftApp?.unlockAdmin();
   if (!isPaid()) w.__ftApp?.resetNoPr();
 }
@@ -268,11 +269,11 @@ function paintAccountButtons(): void {
   const dash = $('ftDash');
   if (dash) {
     dash.setAttribute('aria-label', L('ダッシュボード', 'Dashboard'));
-    dash.title = L('ダッシュボード', 'Dashboard');
+    dash.dataset.tip = L('ダッシュボード', 'Dashboard');
   }
   if (!acc) return;
-  acc.setAttribute('aria-label', L('アカウント', 'Account'));
-  acc.title = L('アカウント', 'Account');
+  acc.setAttribute('aria-label', L('アカウントと設定', 'Account and settings'));
+  acc.dataset.tip = L('アカウントと設定', 'Account and settings');
   const url = photoURL();
   const img = acc.querySelector('img');
   if (url) {
@@ -291,6 +292,82 @@ function paintAccountButtons(): void {
   } else if (img) {
     acc.innerHTML = PERSON_SVG;
   }
+}
+
+/** メニューのタブの印（24×24、線で描く。最下部の操作の印にそろえる） */
+const TAB_ICONS: Record<string, string> = {
+  ptAbout: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/>',
+  ptSrc: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 16h6"/>',
+  ptLog: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
+  ptAdd: '<path d="M12 5v14M5 12h14"/>',
+  ptIdea: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/>',
+  ptTools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.3-.4-.4-2.3z"/>',
+  ptRes: '<path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.2 1.2 0 0 0 1 1.5h12a1.2 1.2 0 0 0 1-1.5l-5.5-9.5v-6"/><path d="M7.5 15h9"/>',
+  ptHist: '<path d="M4 6h10M4 11h7M4 16h5"/><circle cx="16" cy="15" r="3.5"/><path d="M18.6 17.6 21 20"/>',
+  ptCost: '<circle cx="12" cy="12" r="8.5"/><path d="M9 7.5l3 4.5 3-4.5M12 12v5M9.5 13.5h5"/>',
+  ptReq: '<path d="M3.5 13.5 6 5.5h12l2.5 8v5h-17z"/><path d="M3.5 13.5h5l1 2h5l1-2h5"/>',
+  ptDesign: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.6-.9 1.2-1.8-.5-1 .1-2.2 1.3-2.2h2.2a3.3 3.3 0 0 0 3.3-3.3c0-5.4-3.6-9.7-8-9.7z"/><path d="M8 11h.1M11 7.5h.1M15.5 8.5h.1"/>',
+};
+
+/**
+ * メニュー（右側の画面）のタブとアカウントの印を、画面の最下部に右寄せで並べる。
+ * タブは印にし、ラベルはマウスを重ねたときに出す（最下部の操作と同じ）。
+ */
+function setupMenuBar(): void {
+  const panel = $('srcPanel');
+  const tabs = panel?.querySelector<HTMLElement>('.ptabs');
+  const prefs = panel?.querySelector<HTMLElement>('.menu-prefs');
+  if (!panel || !tabs || !prefs || $('ftMenuBar')) return;
+  const bar = document.createElement('nav');
+  bar.id = 'ftMenuBar';
+  bar.className = 'ft-menubar';
+  bar.append(tabs, prefs);
+  panel.append(bar);
+  tabs.querySelectorAll<HTMLButtonElement>('button[role="tab"]').forEach((b) => {
+    const icon = TAB_ICONS[b.id];
+    if (!icon) return;
+    // ラベルは本体が言語に合わせて書き換えるので、文字は残して見えなくする
+    let lbl = b.querySelector<HTMLElement>('[data-i18n]');
+    if (b.dataset.i18n) {
+      lbl = document.createElement('span');
+      lbl.dataset.i18n = b.dataset.i18n;
+      lbl.textContent = b.textContent;
+      b.removeAttribute('data-i18n');
+      b.textContent = '';
+      b.append(lbl);
+    }
+    lbl?.classList.add('ft-vh');
+    b.insertAdjacentHTML(
+      'afterbegin',
+      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`,
+    );
+  });
+  paintMenuBar();
+  new MutationObserver(paintMenuBar).observe(bar, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['aria-selected', 'title'],
+  });
+  new MutationObserver(paintMenuBar).observe(panel, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+}
+
+function paintMenuBar(): void {
+  const bar = $('ftMenuBar');
+  if (!bar) return;
+  bar.querySelectorAll<HTMLButtonElement>('button[role="tab"]').forEach((b) => {
+    if (b.hasAttribute('title')) b.removeAttribute('title');
+    const t = b.querySelector('.ft-vh')?.textContent?.trim() ?? '';
+    if (t && b.dataset.tip !== t) {
+      b.dataset.tip = t;
+      b.setAttribute('aria-label', t);
+    }
+  });
+  const set = $('setBody');
+  const onSet = !!set && !set.hidden;
+  const acc = $('ftAccount');
+  if (acc && acc.getAttribute('aria-pressed') !== String(onSet)) acc.setAttribute('aria-pressed', String(onSet));
 }
 
 function boot(): void {
@@ -324,6 +401,7 @@ function boot(): void {
   });
 
   addAccountButton();
+  setupMenuBar();
   watchSettings();
   document.addEventListener('click', onClickCapture, true);
   setTimeout(requireSignup, CTA_DELAY_MS);
