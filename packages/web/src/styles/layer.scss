@@ -33,7 +33,12 @@ html:not(.ft-admin):not(.ft-partner) #ftDash { display: none !important; }
 .ft-danger { color: #b3261e !important; }
 // 有償版の機能には鍵の印
 html:not(.ft-paid) .pr-opt > span::after { content: ' ⦿'; font-size: .7em; opacity: .6; }
-html:not(.ft-paid) #ftMenuBar #ptTools::before { content: '⦿'; position: absolute; top: 5px; right: 6px; font-size: 9px; line-height: 1; opacity: .6; }
+// Doc（メニュー）
+.doc-toc { background: color-mix(in srgb, $line 30%, transparent); border-radius: 8px; padding: 12px 16px;
+  ol, ul { list-style: none; margin: 0; padding: 0; } ul { padding-left: 1.4em; } li { margin: 4px 0; } }
+.doc-sec { scroll-margin-top: 16px; }
+.doc-url-table td, .doc-url-table th { vertical-align: top; }
+.doc-url-table code, .doc-examples code { font-size: 12px; overflow-wrap: anywhere; }
 
 // 詳細カードのプレビュー（提供元のプレーヤー・Commons の画像を埋め込む）
 .ft-preview { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }

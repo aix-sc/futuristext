@@ -158,6 +158,17 @@ for (const [from, to] of ttsPatches) {
   if (app.split(from).length !== 2) fail('renderDetail was not found exactly once');
   app = app.replace(from, 'function renderDetail(){ if(window.__ftOnState) setTimeout(window.__ftOnState,0);');
 }
+// メニューの「ツール」タブは「Doc」にする（中身は層の src/doc.ts。誰でも読める）
+{
+  const docPatches = [
+    ['toolsTitle:["ツール","Tools"]', 'toolsTitle:["Doc","Doc"]'],
+    ['else if(t==="tools") renderTools();', 'else if(t==="tools"){ if(window.__ftRenderDoc) window.__ftRenderDoc($("toolsBody")); else renderTools(); }'],
+  ];
+  for (const [from, to] of docPatches) {
+    if (app.split(from).length !== 2) fail(`the Doc hook was not found exactly once: ${from.slice(0, 40)}`);
+    app = app.replace(from, to);
+  }
+}
 // 再生のときの右側の年表：件数の左に並べ替え（古い順／新しい順）のボタンを置く。押したときの処理は層（src/layer.ts）
 const chronoPatches = [
   ['<span class="mono" id="ssChN"></span>', '<button type="button" class="ss-ch-sort hovertip" id="ssChSort"></button><span class="mono" id="ssChN"></span>'],
