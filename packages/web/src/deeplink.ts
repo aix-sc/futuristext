@@ -6,7 +6,7 @@
  *   event | e : 出来事・作品の ID（例 w001、v2001）
  *   topic | t : プリセット。英語名から作る名前（例 history-of-ai）、または p0 のようなキー。
  *               単語の一部でも、1つに決まれば使える（例 beer-ipa、beer_and_ipa）
- *   coll  | c : データコレクション。1文字の記号（大文字・小文字を区別。例 B、J,W）か英語名（例 beer-ipa、japan）
+ *   coll  | c : データコレクション。1文字の記号（大文字・小文字を区別。例 B、J,W）か英語名（例 beer-ipa、japan）。ad は広告（PR）だけ
  *   years | y : 年の範囲（例 1940~1950、-3000~500。紀元前は負の数。区切りは ~ か ,）
  *   story | s : 読み物の ID（例 b-sakoku）
  *   tab       : 読むのタブ（ov 概説／table 年表／fig 図／qa／calc／export／eval）
@@ -31,12 +31,13 @@ type Current = {
   t0: number;
   t1: number;
   def: { subs: string[]; t0: number; t1: number };
+  ad: boolean;
 };
 type App = {
   presets: () => Preset[];
   collections: () => Coll[];
   applyTopic: (k: string) => void;
-  setFilter: (o: { subs?: string[]; t0?: number; t1?: number }) => void;
+  setFilter: (o: { subs?: string[]; t0?: number; t1?: number; ad?: boolean }) => void;
   select: (id: string) => boolean;
   play: (id?: string) => void;
   panel: (k: 'q' | 'v') => void;
@@ -133,9 +134,12 @@ function apply(app: App): void {
     const t = findTopic(p.topic, app.presets());
     if (t) app.applyTopic(t.key);
   } else if (p.coll || p.years) {
-    const subs = p.coll ? findColls(p.coll, app.collections()) : undefined;
+    const parts = (p.coll ?? '').split(/[,+\s]+/).filter(Boolean);
+    const ad = parts.some((x) => /^(ad|ads|pr)$/i.test(x));
+    const rest = parts.filter((x) => !/^(ad|ads|pr)$/i.test(x)).join(',');
+    const subs = rest ? findColls(rest, app.collections()) : undefined;
     const [t0, t1] = p.years ? parseYears(p.years) : [undefined, undefined];
-    app.setFilter({ subs, t0, t1 });
+    app.setFilter({ subs, t0, t1, ad });
   }
   const ev = p.event && app.events().some((x) => x.id === p.event) ? p.event : undefined;
 
@@ -178,6 +182,7 @@ function write(app: App): void {
                 (c.preset && /^p\d+$/.test(c.preset)) ||
                 c.t0 !== c.def.t0 ||
                 c.t1 !== c.def.t1 ||
+                c.ad ||
                 [...c.subs].sort().join('') !== [...c.def.subs].sort().join('')
               ? 'map'
               : null;
@@ -188,7 +193,8 @@ function write(app: App): void {
     else {
       // プリセットでないときは、コレクションと年の範囲を既定から変えていれば書く
       const subs = [...c.subs].sort().join('');
-      if (subs && subs !== [...c.def.subs].sort().join('')) u.searchParams.set('coll', [...c.subs].join(','));
+      if (c.ad) u.searchParams.set('coll', 'ad');
+      else if (subs && subs !== [...c.def.subs].sort().join('')) u.searchParams.set('coll', [...c.subs].join(','));
       if (c.t0 !== c.def.t0 || c.t1 !== c.def.t1) u.searchParams.set('years', `${c.t0}~${c.t1}`);
     }
     if (c.sel && view !== 'stories') u.searchParams.set('event', c.sel);

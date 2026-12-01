@@ -48,10 +48,10 @@ function urlSection(): string {
     [
       '<code>coll</code>（<code>c</code>）',
       L(
-        'データコレクション。1文字の記号（大文字・小文字を区別）か英語名。複数は <code>,</code> で区切る',
-        'Data collections: a one-letter code (case-sensitive) or the English name; separate several with <code>,</code>',
+        'データコレクション。1文字の記号（大文字・小文字を区別）か英語名。複数は <code>,</code> で区切る。<code>ad</code> は広告（PR）だけ',
+        'Data collections: a one-letter code (case-sensitive) or the English name; separate several with <code>,</code>. <code>ad</code> shows ads (PR) only',
       ),
-      '<code>coll=B</code>, <code>c=japan,world</code>',
+      '<code>coll=B</code>, <code>c=japan,world</code>, <code>coll=ad</code>',
     ],
     ['<code>years</code>（<code>y</code>）', L('年の範囲。紀元前は負の数', 'A range of years; BCE as negative numbers'), '<code>y=1940~1950</code>'],
     ['<code>story</code>（<code>s</code>）', L('読み物の ID', 'ID of a story'), '<code>story=b-sakoku</code>'],
@@ -83,9 +83,12 @@ function urlSection(): string {
     </ul>
     <h3>${L('例', 'Examples')}</h3>
     <ul class="doc-examples">
-      <li>${link('/?event=w001')} — ${L('その出来事を出して再生', 'Play, starting from that event')}</li>
-      <li>${link('/e/w001')} — ${L('同じ（短いパス）', 'The same, as a short path')}</li>
       <li>${link('/?topic=beer-and-ipa')} — ${L('「ビールとIPAの歴史」を再生', 'Play “Beer and IPA”')}</li>
+      <li>${link('/?topic=history-of-football')} — ${L('「フットボールの歴史」を再生', 'Play “History of football”')}</li>
+      <li>${link('/?topic=trade-history-of-indonesia')} — ${L('「インドネシアの交易史」を再生', 'Play “Trade history of Indonesia”')}</li>
+      <li>${link('/?event=bpr01')} — ${L('KANPAI STAND（広告）の出来事を出して再生', 'Play, starting from the KANPAI STAND ad')}</li>
+      <li>${link('/e/bpr01')} — ${L('同じ（短いパス）', 'The same, as a short path')}</li>
+      <li>${link('/?view=map&coll=ad')} — ${L('広告だけを地図に表示', 'Show only ads on the map')}</li>
       <li>${link('/?view=read&topic=history-of-ai&tab=table')} — ${L('AIの歴史を、読むの年表で', 'History of AI in Read, chronology tab')}</li>
       <li>${link('/?view=filter&c=B&y=1990~2026')} — ${L('ビール・IPA史の1990〜2026年で絞る', 'Filter Beer & IPA to 1990–2026')}</li>
       <li>${link('/?view=stories&story=b-sakoku')} — ${L('読み物を開く', 'Open a story')}</li>

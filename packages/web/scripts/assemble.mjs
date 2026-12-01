@@ -82,7 +82,9 @@ app = app.replace(
     '.map(function(x){return {key:x.key,ja:x.p.ja||"",en:x.p.en||""};});},' +
     'collections:function(){return SUBJ.map(function(x){return {k:x.k,ja:x.ja,en:x.en};});},' +
     'applyTopic:function(k){applyPresetKey(k);},' +
-    'setFilter:function(o){if(o.subs&&o.subs.length)S.subs=new Set(o.subs);if(o.t0!=null)S.t0=o.t0;if(o.t1!=null)S.t1=o.t1;' +
+    'setFilter:function(o){if(o.subs&&o.subs.length)S.subs=new Set(o.subs);' +
+    'if(o.ad){S.pin=new Set(Object.keys(PR_EVENTS).filter(function(id){return BYID[id];}));S.pinOnly=true;}' +
+    'if(o.t0!=null)S.t0=o.t0;if(o.t1!=null)S.t1=o.t1;' +
     'document.querySelectorAll("#presets .preset").forEach(function(y){y.classList.remove("on");});update();try{fitVisible();}catch(e){}},' +
     'select:function(id){if(!BYID[id])return false;select(id,{zoom:true});return true;},' +
     'play:function(id){try{ssStart("cur");}catch(e){return;}if(id&&BYID[id])setTimeout(function(){try{ssPick(id);}catch(e){}},600);},' +
@@ -95,7 +97,8 @@ app = app.replace(
     'var subs=[...((src&&src.subs)||S.subs)],t0=src?src.t0:S.t0,t1=src?src.t1:S.t1;' +
     'return {sel:S.sel||null,preset:pre,ss:!!SS_ON,story:$("storyPanel").hidden?null:(STORY_OPEN||""),' +
     'chat:!$("chat").hidden,q:b.contains("v2-q"),v:b.contains("v2-v"),tab:S.tab||null,' +
-    'subs:subs,t0:t0,t1:t1,def:{subs:[...f.subs],t0:f.t0,t1:f.t1}};},' +
+    'subs:subs,t0:t0,t1:t1,def:{subs:[...f.subs],t0:f.t0,t1:f.t1},' +
+    'ad:!!(S.pinOnly&&S.pin&&S.pin.size&&[...S.pin].every(function(id){return !!PR_EVENTS[id];}))};},' +
     'openEvent:function(id){if(!BYID[id])return false;S.sel=id;renderDetail();return true;},' +
     'events:function(){return EV.map(function(e){var m=mediaMeta(e);return {id:e.id,subs:e.subs.join(""),type:m?m.type:null,' +
     'wiki:m&&m.wiki||null,src:(e.sources||[]).map(function(x){return x.url;}).filter(function(u){return /wikipedia\.org/.test(u);})[0]||null};});}};',

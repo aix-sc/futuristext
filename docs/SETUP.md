@@ -299,7 +299,7 @@ firebase deploy --only functions --project futuristext-prod
 | `view`（`v`） | `play` 見る・再生／`filter` 絞る／`read` 読む／`stories` 読み物／`ask` 訊く／`map` 地図だけ | `view=read` |
 | `event`（`e`） | 出来事・作品の ID | `event=w001` |
 | `topic`（`t`） | プリセット。英語名から作る名前（一部でも1つに決まればよい）か `p0` のようなキー | `topic=beer-and-ipa`、`t=beer_ipa` |
-| `coll`（`c`） | データコレクション。1文字の記号（大文字・小文字を区別）か英語名。複数は `,` | `c=B`、`coll=japan,world` |
+| `coll`（`c`） | データコレクション。1文字の記号（大文字・小文字を区別）か英語名。複数は `,`。`ad` は広告（PR）だけ | `c=B`、`coll=japan,world`、`coll=ad` |
 | `years`（`y`） | 年の範囲。紀元前は負の数 | `y=1940~1950`、`y=-3000~500` |
 | `story`（`s`） | 読み物の ID | `story=b-sakoku` |
 | `tab` | 読むのタブ（`ov` 概説／`table` 年表／`fig`／`qa`／`calc`／`export`／`eval`） | `tab=ov` |
