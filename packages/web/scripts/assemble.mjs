@@ -81,6 +81,21 @@ app = app.replace(
     'events:function(){return EV.map(function(e){var m=mediaMeta(e);return {id:e.id,subs:e.subs.join(""),type:m?m.type:null,' +
     'wiki:m&&m.wiki||null,src:(e.sources||[]).map(function(x){return x.url;}).filter(function(u){return /wikipedia\.org/.test(u);})[0]||null};});}};',
 );
+// 読み上げ：Chrome は、話している途中の発話オブジェクトをどこからも参照していないと片付けてしまい、
+// 終わりの合図（onend）が来ずに1文目で止まる。発話を TTS に持たせて、最後まで続くようにする。
+// 再生の概説は、一時停止中に声のアイコンを押したときも読み上げる（押した人は聞きたいので）
+const ttsPatches = [
+  ['const ut=new SpeechSynthesisUtterance(u.text);', 'const ut=TTS.ut=new SpeechSynthesisUtterance(u.text);'],
+  ['  if(SS.paused) ttsPause();\n', '\n'],
+  [
+    'if(SS.voice&&TTS.on&&TTS.src==="ss"&&TTS.paused&&!SS.paused){ ttsResume(); return; }',
+    'if(SS.voice&&TTS.on&&TTS.src==="ss"&&TTS.paused){ ttsResume(); return; }',
+  ],
+];
+for (const [from, to] of ttsPatches) {
+  if (app.split(from).length !== 2) fail(`the read-aloud hook was not found exactly once: ${from.slice(0, 40)}`);
+  app = app.replace(from, to);
+}
 // 再生のときの右側の年表：件数の左に並べ替え（古い順／新しい順）のボタンを置く。押したときの処理は層（src/layer.ts）
 const chronoPatches = [
   ['<span class="mono" id="ssChN"></span>', '<button type="button" class="ss-ch-sort hovertip" id="ssChSort"></button><span class="mono" id="ssChN"></span>'],
