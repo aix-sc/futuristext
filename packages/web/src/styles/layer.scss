@@ -44,6 +44,10 @@ html:not(.ft-paid) #ftMenuBar #ptTools::before { content: '⦿'; position: absol
 .ft-pv-fig { margin: 0; img { display: block; max-width: 100%; height: auto; max-height: 320px; width: auto; border-radius: 6px; } }
 .ft-pv-fig figcaption, .ft-pv-note { margin: 4px 0 0; font-size: 11px; line-height: 1.5; color: $muted; a { color: inherit; text-decoration: underline; } }
 
+// 読み上げのプレーヤー：何を読んでいるか
+#ttsCtl .tts-what { font-size: 11px; color: $muted; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#ftTtsPage .seg { flex-wrap: wrap; }
+
 // 再生のときの年表：件数の左の並べ替えのボタン（背景・枠なし）
 .ss-ch-h #ssChSort {
   margin-left: auto; align-self: center; display: inline-grid; place-items: center;

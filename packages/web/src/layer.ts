@@ -18,6 +18,7 @@ import { initAuth, isAdmin, isOnboarded, isPaid, open, partnerRoles, photoURL, s
 import { L, appLang, lang, setOverlayLang } from './i18n';
 import { type Detail, watchDetail } from './preview';
 import { initLinkPreview } from './linkpreview';
+import { ensureLayerSettings } from './settings';
 import './styles/layer.scss';
 
 type Resolver = (name: string, value: unknown) => void;
@@ -186,11 +187,15 @@ function ensureAccountPanel(): void {
 function openAccount(): void {
   w.__ftApp?.showPanelTab('set');
   ensureAccountPanel();
+  ensureLayerSettings();
 }
 function watchSettings(): void {
   const body = $('setBody');
   if (!body) return;
-  new MutationObserver(() => ensureAccountPanel()).observe(body, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => {
+    ensureAccountPanel();
+    ensureLayerSettings();
+  }).observe(body, { childList: true, attributes: true, attributeFilter: ['hidden'] });
 }
 
 let dashApp: ReturnType<typeof createApp> | null = null;

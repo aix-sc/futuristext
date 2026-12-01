@@ -92,6 +92,43 @@ const ttsPatches = [
     'if(SS.voice&&TTS.on&&TTS.src==="ss"&&TTS.paused){ ttsResume(); return; }',
   ],
 ];
+// 読み上げのプレーヤーに「何を読んでいるか」を出す。ページ（読むのタブ・読み物）を切り替えたときの動きは、
+// 設定（mirai.ttsPage：follow＝ページに応じて変える／continue＝続ける（既定）／stop＝止める）に従う。設定の画面は層（src/settings.ts）
+ttsPatches.push(
+  [
+    '<div class="tts-top"><span class="tts-sec" id="ttsSec"></span>',
+    '<div class="tts-what" id="ttsWhat"></div><div class="tts-top"><span class="tts-sec" id="ttsSec"></span>',
+  ],
+  ['$("ttsSec").textContent=', 'if($("ttsWhat")) $("ttsWhat").textContent=TTS.what||""; $("ttsSec").textContent='],
+  ['TTS.ui=0; TTS.sub=!!o.sub;', 'TTS.ui=0; TTS.sub=!!o.sub; TTS.what=ttsWhat(o);'],
+  [
+    'if(u.el&&!u.el.isConnected){ ttsStop(); return; }',
+    'if(u.el&&!u.el.isConnected){ const pm=ttsPageMode(); if(pm==="stop"){ ttsStop(); return; } ' +
+      'if(pm==="follow"&&$("pane-"+TTS.src)){ const t=TTS.src; setTimeout(()=>ttsReadTab(t),120); return; } ' +
+      'TTS.units.forEach(x=>{ if(x.el&&!x.el.isConnected) x.el=null; }); }',
+  ],
+  [
+    'if(b&&TTS.on&&!TTS.nav&&TTS.src!=="ss") ttsStop();',
+    'if(b&&TTS.on&&!TTS.nav&&TTS.src!=="ss"){ const pm=ttsPageMode(); if(pm==="stop") ttsStop(); ' +
+      'else if(pm==="follow"&&b.dataset.tab&&b.dataset.tab!==TTS.src){ const t=b.dataset.tab; setTimeout(()=>ttsReadTab(t),120); } }',
+  ],
+  [
+    'if(window.__ttsReady&&TTS.on&&/^stor/.test(TTS.src||"")) ttsStop();',
+    'if(window.__ttsReady&&TTS.on&&/^stor/.test(TTS.src||"")&&ttsPageMode()!=="continue") ttsStop();',
+  ],
+  [
+    'function ttsHalt(){',
+    'function ttsPageMode(){ try{ const v=localStorage.getItem("mirai.ttsPage"); if(v==="follow"||v==="stop") return v; }catch(e){} return "continue"; }\n' +
+      'function ttsWhat(o){ const src=o.src||""; let q="";\n' +
+      '  if(src==="ss") return L("再生の概説","Play overview")+(SS.label?L("：",": ")+SS.label:"");\n' +
+      '  if(src==="story") return L("読み物","Story")+L("：",": ")+((o.secs&&o.secs[0])||"");\n' +
+      '  if(src==="stories") return L("読み物（すべて）","All stories");\n' +
+      '  const tb=ttsTabs().find(b=>b.dataset.tab===src), tn=tb?tb.textContent.trim().replace(/\\s*\\d+$/,""):src;\n' +
+      '  try{ q=shortQuery({label:conditionLabel(),s:{...S}}); }catch(e){}\n' +
+      '  return tn+(q?L("：",": ")+q:""); }\n' +
+      'function ttsHalt(){',
+  ],
+);
 for (const [from, to] of ttsPatches) {
   if (app.split(from).length !== 2) fail(`the read-aloud hook was not found exactly once: ${from.slice(0, 40)}`);
   app = app.replace(from, to);
