@@ -162,6 +162,8 @@ for (const [from, to] of ttsPatches) {
 {
   const docPatches = [
     ['toolsTitle:["ツール","Tools"]', 'toolsTitle:["Doc","Doc"]'],
+    // メニューの「更新」は「更新履歴」と呼ぶ
+    ['logTitle:["更新","Versions"]', 'logTitle:["更新履歴","Version history"]'],
     ['else if(t==="tools") renderTools();', 'else if(t==="tools"){ if(window.__ftRenderDoc) window.__ftRenderDoc($("toolsBody")); else renderTools(); }'],
   ];
   for (const [from, to] of docPatches) {

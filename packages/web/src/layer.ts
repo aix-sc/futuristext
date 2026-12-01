@@ -350,12 +350,14 @@ window.addEventListener('langchange', paintChronoSort);
 /** メニューのタブの印（24×24、線で描く。最下部の操作の印にそろえる） */
 const TAB_ICONS: Record<string, string> = {
   ptAbout: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/>',
-  ptSrc: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 16h6"/>',
+  // 情報源（References）：引用符
+  ptSrc:
+    '<path fill="currentColor" stroke="none" d="M4.5 7h6v6l-2.2 4.5H5.6L7.5 13h-3zM13.5 7h6v6l-2.2 4.5h-2.7l1.9-4.5h-3z"/>',
   ptLog: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
   ptAdd: '<path d="M12 5v14M5 12h14"/>',
   ptIdea: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/>',
-  // Doc：開いた本
-  ptTools: '<path d="M3.5 5.5c2.8-1 5.8-.8 8.5 1v13c-2.7-1.8-5.7-2-8.5-1z"/><path d="M20.5 5.5c-2.8-1-5.8-.8-8.5 1v13c2.7-1.8 5.7-2 8.5-1z"/>',
+  // Doc：文書
+  ptTools: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 16h6"/>',
   ptRes: '<path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.2 1.2 0 0 0 1 1.5h12a1.2 1.2 0 0 0 1-1.5l-5.5-9.5v-6"/><path d="M7.5 15h9"/>',
   ptHist: '<path d="M4 6h10M4 11h7M4 16h5"/><circle cx="16" cy="15" r="3.5"/><path d="M18.6 17.6 21 20"/>',
   ptCost: '<circle cx="12" cy="12" r="8.5"/><path d="M9 7.5l3 4.5 3-4.5M12 12v5M9.5 13.5h5"/>',
