@@ -167,6 +167,7 @@ for (const [from, to] of ttsPatches) {
     ['toolsTitle:["ツール","Tools"]', 'toolsTitle:["文書","Docs"]'],
     // メニューの「更新」は「更新履歴」と呼ぶ
     ['logTitle:["更新","Versions"]', 'logTitle:["更新履歴","Version history"]'],
+    ['log:{h:["更新","Updates"]', 'log:{h:["更新履歴","Version history"]'],
     ['else if(t==="tools") renderTools();', 'else if(t==="tools"){ renderTools(); if(window.__ftRenderDoc) window.__ftRenderDoc($("toolsBody"),$("toolsBody").innerHTML); }'],
   ];
   for (const [from, to] of docPatches) {
