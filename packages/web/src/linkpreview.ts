@@ -5,10 +5,11 @@
  *   Wikipedia の公式の要約 API（REST の page/summary）をブラウザから直接呼ぶ。こちらには保存しない。
  * - ほかのサイト：サイト名とリンクの文字。LINK_SHOT が設定されていれば、外部の撮影サービスの
  *   スクショの画像を重ねて出す（画像は撮影サービスから直接表示し、こちらには保存しない）。
- * - マウスで操作するときだけ出す（タッチの端末では出さない）。調べた結果は開いている間だけメモリに持つ。
+ * - マウスで操作するときだけ出す（タッチの端末では出さない）。要約は閲覧者のブラウザに7日間だけ置き、次回はすぐ出す。
  */
 import { LINK_SHOT } from './config';
 import { L } from './i18n';
+import { cacheGet, cacheSet } from './lscache';
 
 type Summary = {
   type?: string;
@@ -33,11 +34,26 @@ function summary(lang: string, title: string): Promise<Summary | null> {
   const key = `${lang}:${title}`;
   if (!memo.has(key)) {
     const url = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}?redirect=true`;
+    // 前に出した要約がブラウザに残っていれば、それをすぐ使う（7日で取り直す）
+    const hit = cacheGet<Summary | null>(`wp.${key}`, 7);
     memo.set(
       key,
-      fetch(url, { headers: { Accept: 'application/json' } })
-        .then((r) => (r.ok ? (r.json() as Promise<Summary>) : null))
-        .catch(() => null),
+      hit !== undefined
+        ? Promise.resolve(hit)
+        : fetch(url, { headers: { Accept: 'application/json' } })
+            .then(async (r) => {
+              // 記事が無い（404）ときは「無い」と覚える。それ以外の失敗は覚えない
+              if (r.status === 404) {
+                cacheSet(`wp.${key}`, null);
+                return null;
+              }
+              if (!r.ok) return null;
+              const j = (await r.json()) as Summary;
+              const v: Summary = { type: j.type, title: j.title, extract: j.extract, thumbnail: j.thumbnail };
+              cacheSet(`wp.${key}`, v);
+              return v;
+            })
+            .catch(() => null),
     );
   }
   return memo.get(key)!;

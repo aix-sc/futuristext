@@ -76,10 +76,23 @@ app = app.replace(
     'detail:function(){var e=S.sel&&BYID[S.sel];if(!e)return null;var m=mediaMeta(e);' +
     'return {id:e.id,title:e.ja.title,titleEn:e.en?e.en.title:null,t:e.t,subs:e.subs.slice(),' +
     'meta:m?JSON.parse(JSON.stringify(m)):null,sources:(e.sources||[]).map(function(x){return {title:x.title,url:x.url};})};},' +
+    'rebuildChrono:function(){if(typeof SS_ON!=="undefined"&&SS_ON&&SS.plan){ssChronoBuild();ssChronoSync();}},' +
     'openEvent:function(id){if(!BYID[id])return false;S.sel=id;renderDetail();return true;},' +
     'events:function(){return EV.map(function(e){var m=mediaMeta(e);return {id:e.id,subs:e.subs.join(""),type:m?m.type:null,' +
     'wiki:m&&m.wiki||null,src:(e.sources||[]).map(function(x){return x.url;}).filter(function(u){return /wikipedia\.org/.test(u);})[0]||null};});}};',
 );
+// 再生のときの右側の年表：件数の左に並べ替え（古い順／新しい順）のボタンを置く。押したときの処理は層（src/layer.ts）
+const chronoPatches = [
+  ['<span class="mono" id="ssChN"></span>', '<button type="button" class="ss-ch-sort hovertip" id="ssChSort"></button><span class="mono" id="ssChN"></span>'],
+  [
+    'const rows=P.pool.slice().sort((a,b)=>P.eff(a)-P.eff(b)||a.t-b.t);',
+    'const rows=P.pool.slice().sort((a,b)=>P.eff(a)-P.eff(b)||a.t-b.t); if(window.__ftChDesc&&window.__ftChDesc()) rows.reverse(); if(window.__ftChPaint) window.__ftChPaint();',
+  ],
+];
+for (const [from, to] of chronoPatches) {
+  if (app.split(from).length !== 2) fail(`the chronology hook was not found exactly once: ${from.slice(0, 40)}`);
+  app = app.replace(from, to);
+}
 // 依頼の一覧の「Google Sheets に保存」は、公開版では CSV のダウンロードにする（mcp の代わりは src/services.ts）。
 // 判定のたびの自動保存は、毎回ファイルが落ちてしまうので行わず、ボタンを押したときだけ書き出す
 const sheetPatches = [

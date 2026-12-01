@@ -7,9 +7,11 @@
  * - そのほかの出来事：日本語版（なければ英語版）Wikipedia に同じ題名の記事があり、その Wikidata の項目に
  *   画像（P18。Wikimedia Commons の自由なライセンスの画像だけが入る）があれば、Commons から直接表示する。
  *   作者とライセンスが取れないときは出さない。
- * - 調べた結果は、開いている間だけメモリに持つ（保存はしない）。
+ * - 調べた結果（識別子・画像の URL・作者とライセンス）は、閲覧者のブラウザに7日間だけ置き、次回はすぐ出す。
+ *   動画・音声・画像そのものは保存しない（画像はブラウザの通常のキャッシュに任せる）。
  */
 import { L } from './i18n';
+import { cacheGet, cacheSet } from './lscache';
 
 type Meta = { type?: string; wiki?: string } | null;
 export type Detail = { id: string; title: string; titleEn: string | null; t: number; subs: string[]; meta: Meta };
@@ -37,13 +39,11 @@ const itemIds = (e: Entity, p: string): string[] =>
     .map((c) => (c.mainsnak.datavalue?.value as { id?: string } | undefined)?.id)
     .filter((x): x is string => !!x);
 
+/** 通信に失敗したときは例外にする（失敗した結果をブラウザのキャッシュに残さないため） */
 async function getJSON<T>(url: string): Promise<T | null> {
-  try {
-    const r = await fetch(url, { headers: { Accept: 'application/json' } });
-    return r.ok ? ((await r.json()) as T) : null;
-  } catch {
-    return null;
-  }
+  const r = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return (await r.json()) as T;
 }
 
 /** Wikipedia の記事（言語と題名）から、Wikidata の項目を引く。記事が無ければ null */
@@ -249,7 +249,21 @@ export function watchDetail(getDetail: () => Detail | null): void {
     else body.prepend(box);
     busy = false;
     const key = d.id;
-    if (!memo.has(key)) memo.set(key, lookup(d).catch(() => null));
+    if (!memo.has(key)) {
+      // 前に調べた結果がブラウザに残っていれば、それをすぐ使う（7日で調べ直す）
+      const hit = cacheGet<Found>(`pv.${key}`, 7);
+      memo.set(
+        key,
+        hit !== undefined
+          ? Promise.resolve(hit)
+          : lookup(d)
+              .then((f) => {
+                cacheSet(`pv.${key}`, f);
+                return f;
+              })
+              .catch(() => null),
+      );
+    }
     void memo.get(key)!.then((f) => {
       if (!f || !box.isConnected) return;
       render(box, f, d);

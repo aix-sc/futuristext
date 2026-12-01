@@ -44,6 +44,15 @@ html:not(.ft-paid) #ftMenuBar #ptTools::before { content: '⦿'; position: absol
 .ft-pv-fig { margin: 0; img { display: block; max-width: 100%; height: auto; max-height: 320px; width: auto; border-radius: 6px; } }
 .ft-pv-fig figcaption, .ft-pv-note { margin: 4px 0 0; font-size: 11px; line-height: 1.5; color: $muted; a { color: inherit; text-decoration: underline; } }
 
+// 再生のときの年表：件数の左の並べ替えのボタン（背景・枠なし）
+.ss-ch-h #ssChSort {
+  margin-left: auto; align-self: center; display: inline-grid; place-items: center;
+  width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  color: $muted; cursor: pointer;
+  &:hover { color: $accent; }
+}
+.ss-ch-h #ssChSort + #ssChN { margin-left: 2px; }
+
 // リンクのプレビュー（Wikipedia のページプレビューと同じ形）
 .ft-lpv {
   position: fixed; z-index: 120; box-sizing: border-box; overflow: hidden;

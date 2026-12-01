@@ -27,9 +27,12 @@ type AppBridge = {
   unlockAdmin: () => void;
   resetNoPr: () => void;
   showPanelTab: (t: string) => void;
+  rebuildChrono: () => void;
   detail: () => Detail | null;
 };
 const w = window as unknown as {
+  __ftChDesc?: () => boolean;
+  __ftChPaint?: () => void;
   __ftResolve?: Resolver;
   __ftApp?: AppBridge;
   __ftOpenLegal?: (doc: string) => void;
@@ -302,6 +305,48 @@ function paintAccountButtons(): void {
   }
 }
 
+/* ───────── 再生のときの年表の並べ替え（古い順／新しい順） ───────── */
+const CH_KEY = 'mirai.chronoDesc';
+let chDesc = false;
+try {
+  chDesc = localStorage.getItem(CH_KEY) === '1';
+} catch {
+  /* 保存できない環境 */
+}
+// 上向き：古い順（上が古い）。下向き：新しい順（上が新しい）
+const SORT_ASC_SVG =
+  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19V5M3.5 8.5 7 5l3.5 3.5"/><path d="M13 7h7M13 12h5M13 17h3"/></svg>';
+const SORT_DESC_SVG =
+  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14M3.5 15.5 7 19l3.5-3.5"/><path d="M13 7h3M13 12h5M13 17h7"/></svg>';
+function paintChronoSort(): void {
+  const b = $('ssChSort');
+  if (!b) return;
+  const want = chDesc ? 'desc' : 'asc';
+  if (b.dataset.ord !== want) {
+    b.dataset.ord = want;
+    b.innerHTML = chDesc ? SORT_DESC_SVG : SORT_ASC_SVG;
+  }
+  const t = chDesc
+    ? L('新しい順（押すと古い順）', 'Newest first (press for oldest first)')
+    : L('古い順（押すと新しい順）', 'Oldest first (press for newest first)');
+  b.dataset.tip = t;
+  b.setAttribute('aria-label', t);
+}
+w.__ftChDesc = () => chDesc;
+w.__ftChPaint = paintChronoSort;
+document.addEventListener('click', (e) => {
+  if (!(e.target as Element | null)?.closest?.('#ssChSort')) return;
+  chDesc = !chDesc;
+  try {
+    localStorage.setItem(CH_KEY, chDesc ? '1' : '0');
+  } catch {
+    /* 保存できない環境 */
+  }
+  w.__ftApp?.rebuildChrono();
+  paintChronoSort();
+});
+window.addEventListener('langchange', paintChronoSort);
+
 /** メニューのタブの印（24×24、線で描く。最下部の操作の印にそろえる） */
 const TAB_ICONS: Record<string, string> = {
   ptAbout: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/>',
@@ -413,6 +458,16 @@ function boot(): void {
   watchSettings();
   watchDetail(() => w.__ftApp?.detail() ?? null);
   initLinkPreview();
+  // プレビューで使う先へ、前もって接続を開いておく（初回の表示を速くする）
+  ['https://www.wikidata.org', 'https://commons.wikimedia.org', 'https://upload.wikimedia.org', 'https://ja.wikipedia.org', 'https://en.wikipedia.org'].forEach(
+    (href) => {
+      const l = document.createElement('link');
+      l.rel = 'preconnect';
+      l.href = href;
+      l.crossOrigin = 'anonymous';
+      document.head.appendChild(l);
+    },
+  );
   document.addEventListener('click', onClickCapture, true);
   setTimeout(requireSignup, CTA_DELAY_MS);
 
