@@ -72,6 +72,19 @@ html:not(.ft-paid) #ftMenuBar #ptTools::before { content: '⦿'; position: absol
   .ft-lpv-shot { display: block; width: auto; height: auto; max-width: 100%; max-height: 240px; margin: 0 auto; border-bottom: 1px solid $line; }
 }
 
+// メニューの画面：上の帯（ヘッダー）と下線はなくし、閉じるボタンだけを右上の端に浮かせる
+#srcPanel > header {
+  position: absolute !important; top: 0; right: 0; left: auto; z-index: 5;
+  height: auto !important; padding: 0 !important; margin: 0; border: 0 !important; background: transparent !important;
+  display: block;
+}
+#srcPanel #srcClose {
+  position: static !important; left: auto !important; top: auto !important;
+  width: 40px !important; height: 40px !important; margin: 8px !important;
+  border-radius: 8px; background: transparent;
+  &:hover { color: $accent; }
+}
+
 // メニューのタブとアカウントの印は、画面の最下部に右寄せで並べる（最下部の操作の印にそろえる）
 #srcPanel > .srcbody { flex: 1 1 auto; min-height: 0; }
 .ft-vh {
@@ -80,19 +93,20 @@ html:not(.ft-paid) #ftMenuBar #ptTools::before { content: '⦿'; position: absol
 }
 .ft-menubar {
   flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px;
-  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid $line; background: $sheet;
+  // 最下部の操作（.v2bar）と同じ：印のボタンは 54×54、印は 29px、間は 2px、帯の高さは 54px
+  min-height: 54px; padding: 0 12px env(safe-area-inset-bottom, 0px); box-sizing: content-box;
+  box-shadow: inset 0 1px 0 $line; background: $sheet;
   .ptabs { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px; overflow: visible; flex: 0 1 auto; min-width: 0; }
   .menu-prefs { display: flex; align-items: center; gap: 2px; margin: 0; }
   .ptabs > button, .menu-prefs > button {
-    position: relative; flex: 0 0 auto; width: 44px; height: 44px; min-width: 0; padding: 0; margin: 0;
+    position: relative; flex: 0 1 54px; width: 54px; height: 54px; min-width: 40px; padding: 0; margin: 0;
     display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent;
     color: $ink; cursor: pointer; font-size: 0;
-    svg { width: 22px; height: 22px; }
+    svg { width: 29px; height: 29px; }
     &:hover { color: $accent; }
     &[aria-selected='true'], &[aria-pressed='true'] {
       color: $accent; border: 0;
-      background: radial-gradient(circle at 50% calc(100% - 5px), currentColor 2.2px, transparent 2.8px);
+      background: radial-gradient(circle at 50% calc(100% - 6.5px), currentColor 2.5px, transparent 3px);
     }
     // ラベル：マウスを重ねたときに、印の上に出す
     &::after {
@@ -105,12 +119,20 @@ html:not(.ft-paid) #ftMenuBar #ptTools::before { content: '⦿'; position: absol
     &:not([data-tip])::after { display: none; }
   }
   .menu-prefs > button:last-child::after { left: auto; right: 0; transform: none; }
-  .ft-avatar { width: 24px; height: 24px; }
-  .ptsep { width: 1px; height: 22px; background: $line; margin: 0 6px; }
+  .ft-avatar { width: 29px; height: 29px; }
+  .ptsep { width: 1px; height: 29px; background: $line; margin: 0 6px; }
   .ptlock { display: inline-flex; align-items: center; color: $muted; margin-right: 2px; }
   .reqcount { position: absolute; top: 4px; right: 2px; font-size: 10px; line-height: 1; }
 }
-.ft-menubar .menu-prefs::before { content: ''; width: 1px; height: 22px; background: $line; margin: 0 6px; }
+// 狭い画面では、最下部の操作と同じく1行に並べ、ボタンの幅を均等に分ける
+@media (max-width: 700px) {
+  .ft-menubar { flex-wrap: nowrap; padding-left: 0; padding-right: 0; }
+  .ft-menubar .ptabs { flex: 1 1 auto; flex-wrap: nowrap; justify-content: space-between; gap: 0; }
+  .ft-menubar .menu-prefs { gap: 0; }
+  .ft-menubar .ptabs > button, .ft-menubar .menu-prefs > button { flex: 1 1 0; width: auto; min-width: 0; }
+  .ft-menubar .ptsep, .ft-menubar .menu-prefs::before { margin: 0 2px; }
+}
+.ft-menubar .menu-prefs::before { content: ''; width: 1px; height: 29px; background: $line; margin: 0 6px; }
 html:not(.ft-paid) .pr-opt { cursor: pointer; }
 
 #ft-layer {
