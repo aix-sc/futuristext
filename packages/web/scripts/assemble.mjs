@@ -71,7 +71,14 @@ app = app.replace(
     'unlockAdmin:function(){PW_OK=true;if(typeof paintLocks==="function")paintLocks();},' +
     'resetNoPr:function(){if(!NO_PR)return;NO_PR=false;try{localStorage.setItem("mirai.noPR","0");}catch(e){}' +
     'document.querySelectorAll("input.noPR").forEach(function(x){x.checked=false;});update();},' +
-    'showPanelTab:function(t){showPanelTab(t);}};',
+    'showPanelTab:function(t){showPanelTab(t);},' +
+    // 詳細カードに出している出来事・作品（埋め込みのプレビューに使う）
+    'detail:function(){var e=S.sel&&BYID[S.sel];if(!e)return null;var m=mediaMeta(e);' +
+    'return {id:e.id,title:e.ja.title,titleEn:e.en?e.en.title:null,t:e.t,subs:e.subs.slice(),' +
+    'meta:m?JSON.parse(JSON.stringify(m)):null,sources:(e.sources||[]).map(function(x){return {title:x.title,url:x.url};})};},' +
+    'openEvent:function(id){if(!BYID[id])return false;S.sel=id;renderDetail();return true;},' +
+    'events:function(){return EV.map(function(e){var m=mediaMeta(e);return {id:e.id,subs:e.subs.join(""),type:m?m.type:null,' +
+    'wiki:m&&m.wiki||null,src:(e.sources||[]).map(function(x){return x.url;}).filter(function(u){return /wikipedia\.org/.test(u);})[0]||null};});}};',
 );
 // 依頼の一覧の「Google Sheets に保存」は、公開版では CSV のダウンロードにする（mcp の代わりは src/services.ts）。
 // 判定のたびの自動保存は、毎回ファイルが落ちてしまうので行わず、ボタンを押したときだけ書き出す

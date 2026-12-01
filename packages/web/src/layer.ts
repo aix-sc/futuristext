@@ -16,11 +16,18 @@ import { assetsShim, mcpShim } from './services';
 import { CTA_DELAY_MS, LINKS } from './config';
 import { initAuth, isAdmin, isOnboarded, isPaid, open, partnerRoles, photoURL, state, whenReady } from './store';
 import { L, appLang, lang, setOverlayLang } from './i18n';
+import { type Detail, watchDetail } from './preview';
 import './styles/layer.scss';
 
 type Resolver = (name: string, value: unknown) => void;
 /** 本体が公開版の層のために出している窓口（scripts/assemble.mjs で本体に足している） */
-type AppBridge = { lang: () => string; unlockAdmin: () => void; resetNoPr: () => void; showPanelTab: (t: string) => void };
+type AppBridge = {
+  lang: () => string;
+  unlockAdmin: () => void;
+  resetNoPr: () => void;
+  showPanelTab: (t: string) => void;
+  detail: () => Detail | null;
+};
 const w = window as unknown as {
   __ftResolve?: Resolver;
   __ftApp?: AppBridge;
@@ -403,6 +410,7 @@ function boot(): void {
   addAccountButton();
   setupMenuBar();
   watchSettings();
+  watchDetail(() => w.__ftApp?.detail() ?? null);
   document.addEventListener('click', onClickCapture, true);
   setTimeout(requireSignup, CTA_DELAY_MS);
 
