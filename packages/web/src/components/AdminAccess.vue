@@ -19,6 +19,14 @@ type Partner = { uid: string; email: string; phone: string; roles: string[] };
 type ListRes = { me: string; admins: Admin[]; invites: Invite[]; partners: Partner[] };
 
 const ROLES = ['A', 'B', 'C', 'D'];
+/** 提携の方法（A〜D）の名前 */
+const ROLE_NAMES: Record<string, [string, string]> = {
+  A: ['A リンク・紹介', 'A Links and referrals'],
+  B: ['B コンテンツの提供', 'B Content provision'],
+  C: ['C 企業様との共同研究', 'C Joint research'],
+  D: ['D 地域版の制作', 'D Regional editions'],
+};
+const roleName = (r: string) => (ROLE_NAMES[r] ? L(ROLE_NAMES[r][0], ROLE_NAMES[r][1]) : r);
 const call = (data: Record<string, unknown>) => httpsCallable<Record<string, unknown>, unknown>(fns, 'access')(data);
 
 const list = ref<ListRes | null>(null);
@@ -100,7 +108,8 @@ const setRoles = () =>
 const day = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString(lang() === 'en' ? 'en-US' : 'ja-JP') : '—');
 const statusText = (s: Invite['status']) =>
   s === 'pending' ? L('招待中', 'Pending') : s === 'accepted' ? L('登録済み', 'Joined') : L('取り消し', 'Revoked');
-const rolesText = (i: { roles: string[]; admin?: boolean }) => [...(i.admin ? [L('管理者', 'Admin')] : []), ...i.roles].join('・') || '—';
+const rolesText = (i: { roles: string[]; admin?: boolean }) =>
+  [...(i.admin ? [L('管理者', 'Admin')] : []), ...i.roles.map(roleName)].join('・') || '—';
 const invites = computed(() => list.value?.invites ?? []);
 </script>
 
@@ -139,7 +148,7 @@ const invites = computed(() => list.value?.invites ?? []);
       <input v-model="inv.email" class="ft-input" type="email" required :placeholder="L('招待する人のメールアドレス', 'Email to invite')" />
       <div class="ft-chips">
         <label class="ft-chip" :class="{ on: inv.admin }"><input v-model="inv.admin" type="checkbox" />{{ L('管理者', 'Administrator') }}</label>
-        <label v-for="r in ROLES" :key="r" class="ft-chip" :class="{ on: inv.roles.includes(r) }"><input v-model="inv.roles" type="checkbox" :value="r" />{{ r }}</label>
+        <label v-for="r in ROLES" :key="r" class="ft-chip" :class="{ on: inv.roles.includes(r) }"><input v-model="inv.roles" type="checkbox" :value="r" />{{ roleName(r) }}</label>
       </div>
       <div class="ft-chips">
         <label class="ft-chip" :class="{ on: inv.lang === 'ja' }"><input v-model="inv.lang" type="radio" value="ja" />{{ L('日本語のメール', 'Japanese email') }}</label>
@@ -173,7 +182,7 @@ const invites = computed(() => list.value?.invites ?? []);
         <tbody>
           <tr v-for="p in list?.partners ?? []" :key="p.uid">
             <td>{{ p.email || p.phone }}</td>
-            <td>{{ p.roles.join('・') }}</td>
+            <td>{{ p.roles.map(roleName).join('・') }}</td>
             <td class="num"><button class="ft-link" type="button" @click="pick(p)">{{ L('変更', 'Edit') }}</button></td>
           </tr>
           <tr v-if="!(list?.partners ?? []).length"><td colspan="3">{{ L('まだ提携先の権限を持つ人はいません。', 'No one has partner roles yet.') }}</td></tr>
@@ -184,7 +193,7 @@ const invites = computed(() => list.value?.invites ?? []);
       <input v-model="edit.email" class="ft-input" type="email" :placeholder="L('メールアドレス', 'Email')" />
       <input v-model="edit.phone" class="ft-input" type="tel" :placeholder="L('または電話番号（+81…）', 'or phone (+81…)')" />
       <div class="ft-chips">
-        <label v-for="r in ROLES" :key="r" class="ft-chip" :class="{ on: edit.roles.includes(r) }"><input v-model="edit.roles" type="checkbox" :value="r" />{{ r }}</label>
+        <label v-for="r in ROLES" :key="r" class="ft-chip" :class="{ on: edit.roles.includes(r) }"><input v-model="edit.roles" type="checkbox" :value="r" />{{ roleName(r) }}</label>
       </div>
       <button class="ft-btn" type="submit" :disabled="busy">{{ L('権限を設定', 'Set roles') }}</button>
       <p class="ft-small">{{ L('チェックをすべて外して設定すると、権限を外せます。', 'Clear all checks to remove the roles.') }}</p>

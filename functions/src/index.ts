@@ -81,6 +81,17 @@ function ageOn(birthdate: string | undefined, now = new Date()): number | null {
   return age;
 }
 
+/**
+ * 管理者向けの関数で、想定外のエラーを「INTERNAL」だけで返さず、理由（エラーの種類と文）を画面に出せるようにする。
+ * 管理者だけが呼べる関数にだけ使う（一般の利用者には内部の情報を見せない）。
+ */
+function explain(e: unknown): never {
+  if (e instanceof HttpsError) throw e;
+  const err = e as { code?: string | number; message?: string };
+  console.error(e);
+  throw new HttpsError('internal', `${err.code ? `[${err.code}] ` : ''}${String(err.message ?? e)}`.slice(0, 500));
+}
+
 /** 管理者かどうかは、カスタムクレーム admin で決める（access 関数の sync が admins の一覧に合わせて付け外しする） */
 function isAdminToken(token: { admin?: boolean } | undefined): boolean {
   return !!token && token.admin === true;
@@ -372,7 +383,10 @@ function inviteMail(lang: string, roles: string[], admin: boolean): { subject: s
  */
 export const access = onCall(
   { maxInstances: 3, concurrency: 10, timeoutSeconds: 30, secrets: [SMTP_URL] },
-  async (req) => {
+  (req) => accessImpl(req).catch(explain),
+);
+async function accessImpl(req: { auth?: { uid: string; token: unknown }; data: unknown }) {
+  {
     if (!req.auth) throw new HttpsError('unauthenticated', 'sign in');
     const token = req.auth.token as { email?: string; email_verified?: boolean; admin?: boolean };
     const data = (req.data ?? {}) as { action?: string; email?: string; phone?: string; roles?: string[]; admin?: boolean; lang?: string; id?: string };
@@ -484,14 +498,15 @@ export const access = onCall(
     }
 
     throw new HttpsError('invalid-argument', 'action');
-  },
-);
+  }
+}
 
 /**
  * 管理画面の「費用」。AI の利用料（自前の集計）と、Google Cloud の請求（BigQuery への請求データのエクスポート）を返す。
  * BigQuery の読み取りは1回あたり最大 1GB に制限する。
  */
-export const adminCosts = onCall({ maxInstances: 1, concurrency: 5, timeoutSeconds: 60 }, async (req) => {
+export const adminCosts = onCall({ maxInstances: 1, concurrency: 5, timeoutSeconds: 60 }, (req) => adminCostsImpl(req).catch(explain));
+async function adminCostsImpl(req: { auth?: { token: unknown }; data: unknown }) {
   if (!isAdminToken(req.auth?.token as { admin?: boolean } | undefined)) {
     throw new HttpsError('permission-denied', 'admin only');
   }
@@ -529,7 +544,7 @@ export const adminCosts = onCall({ maxInstances: 1, concurrency: 5, timeoutSecon
     }
   }
   return { days, from, ai, gcp };
-});
+}
 
 /** お問い合わせが届いたら、NOTIFY_TO にメールで知らせる。書き込むのは mailLog だけ（循環しない） */
 export const notifyContact = onDocumentCreated(
