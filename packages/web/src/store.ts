@@ -301,8 +301,17 @@ export async function sendEmailLink(email: string, mode: 'link' | 'signin'): Pro
 
 export async function linkGoogle(): Promise<string> {
   if (!state.user) throw new Error('not signed in');
-  const r = await linkWithPopup(state.user, new GoogleAuthProvider());
-  return r.user.email ?? r.user.providerData.find((p) => p.providerId === 'google.com')?.email ?? '';
+  const googleEmail = (u: User) => u.email ?? u.providerData.find((p) => p.providerId === 'google.com')?.email ?? '';
+  // 前の試行で Google はすでに結びついている（そのあと保存の前に中断した）ときは、結びつけ直さずにそのまま使う
+  if (state.user.providerData.some((p) => p.providerId === 'google.com')) return googleEmail(state.user);
+  try {
+    const r = await linkWithPopup(state.user, new GoogleAuthProvider());
+    return googleEmail(r.user);
+  } catch (e) {
+    if ((e as { code?: string })?.code !== 'auth/provider-already-linked') throw e;
+    await state.user.reload();
+    return googleEmail(auth.currentUser ?? state.user);
+  }
 }
 
 /**
