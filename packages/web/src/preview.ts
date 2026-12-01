@@ -3,7 +3,7 @@
  *
  * - 映画・音楽・古典・文学：Wikidata に登録された公式の識別子（YouTube の動画 ID・Spotify の曲／アルバム ID・
  *   Internet Archive の ID）があれば、その提供元のプレーヤーを埋め込む。動画や音声はこのサイトに保存しない。
- *   プレーヤーは、押したときに初めて読み込む（押すまでは YouTube・Spotify に何も送らない）。
+ *   プレーヤーは詳細カードを開いたときに表示する（自動では再生しない。YouTube は Cookie を使わない埋め込み）。
  * - そのほかの出来事：日本語版（なければ英語版）Wikipedia に同じ題名の記事があり、その Wikidata の項目に
  *   画像（P18。Wikimedia Commons の自由なライセンスの画像だけが入る）があれば、Commons から直接表示する。
  *   作者とライセンスが取れないときは出さない。
@@ -159,7 +159,7 @@ const isTrailer = (c: Claim) =>
 const SAFE_ID = /^[A-Za-z0-9_.-]+$/;
 function playerSrc(p: Player): string | null {
   if (!SAFE_ID.test(p.id)) return null;
-  if (p.kind === 'youtube') return `https://www.youtube-nocookie.com/embed/${p.id}?autoplay=1&rel=0`;
+  if (p.kind === 'youtube') return `https://www.youtube-nocookie.com/embed/${p.id}?rel=0`;
   if (p.kind === 'spotify-track') return `https://open.spotify.com/embed/track/${p.id}?utm_source=generator`;
   if (p.kind === 'spotify-album') return `https://open.spotify.com/embed/album/${p.id}?utm_source=generator`;
   return `https://archive.org/embed/${encodeURIComponent(p.id)}`;
@@ -169,7 +169,6 @@ function playerLabel(p: Player): string {
   if (p.kind === 'archive') return L('Internet Archive で再生', 'Play on Internet Archive');
   return L('試聴する（Spotify）', 'Listen (Spotify)');
 }
-const PLAY_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>';
 
 function render(box: HTMLElement, f: NonNullable<Found>, d: Detail): void {
   box.innerHTML = '';
@@ -178,22 +177,14 @@ function render(box: HTMLElement, f: NonNullable<Found>, d: Detail): void {
     if (!src) continue;
     const wrap = document.createElement('div');
     wrap.className = `ft-pv ft-pv-${p.kind}`;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'ft-pv-btn';
-    btn.innerHTML = PLAY_SVG;
-    btn.append(document.createTextNode(playerLabel(p)));
-    btn.onclick = () => {
-      const fr = document.createElement('iframe');
-      fr.src = src;
-      fr.title = `${playerLabel(p)} — ${d.title}`;
-      fr.loading = 'lazy';
-      fr.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-      fr.allowFullscreen = true;
-      fr.referrerPolicy = 'strict-origin-when-cross-origin';
-      wrap.replaceChildren(fr);
-    };
-    wrap.append(btn);
+    const fr = document.createElement('iframe');
+    fr.src = src;
+    fr.title = `${playerLabel(p)} — ${d.title}`;
+    fr.loading = 'lazy';
+    fr.allow = 'clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+    fr.allowFullscreen = true;
+    fr.referrerPolicy = 'strict-origin-when-cross-origin';
+    wrap.append(fr);
     box.append(wrap);
   }
   if (f.image) {
@@ -229,8 +220,8 @@ function render(box: HTMLElement, f: NonNullable<Found>, d: Detail): void {
     const n = document.createElement('p');
     n.className = 'ft-pv-note';
     n.textContent = L(
-      '再生を押すと、提供元（YouTube・Spotify など）のプレーヤーを読み込みます。動画や音声は、このサイトには保存していません。',
-      'Pressing play loads the provider’s player (YouTube, Spotify, etc.). No video or audio is stored on this site.',
+      '提供元（YouTube・Spotify など）のプレーヤーを埋め込んでいます。動画や音声は、このサイトには保存していません。',
+      'This is the provider’s own player (YouTube, Spotify, etc.). No video or audio is stored on this site.',
     );
     box.append(n);
   }

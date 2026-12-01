@@ -35,13 +35,8 @@ html:not(.ft-admin):not(.ft-partner) #ftDash { display: none !important; }
 html:not(.ft-paid) .pr-opt > span::after { content: ' ⦿'; font-size: .7em; opacity: .6; }
 html:not(.ft-paid) #ftMenuBar #ptTools::before { content: '⦿'; position: absolute; top: 5px; right: 6px; font-size: 9px; line-height: 1; opacity: .6; }
 
-// 詳細カードのプレビュー（提供元のプレーヤー・Commons の画像を埋め込む。押すまでプレーヤーは読み込まない）
+// 詳細カードのプレビュー（提供元のプレーヤー・Commons の画像を埋め込む）
 .ft-preview { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
-.ft-pv-btn {
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
-  border: 1px solid $line; background: transparent; color: $ink; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
-  &:hover { color: $accent; border-color: $accent; }
-}
 .ft-pv iframe { display: block; width: 100%; border: 0; border-radius: 10px; }
 .ft-pv-youtube iframe, .ft-pv-archive iframe { aspect-ratio: 16 / 9; height: auto; }
 .ft-pv-spotify-track iframe { height: 152px; }
