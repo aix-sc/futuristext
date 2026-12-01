@@ -14,8 +14,19 @@ $line: var(--line, #cbd3d7);
 html:not(.ft-admin) {
   #ptRes, #ptHist, #ptCost, #ptReq, #ptDesign, #ptLock, .ptabs .ptsep { display: none !important; }
 }
-// 「申請」タブは、提携先（A〜D）と管理者だけに「ダッシュボード」として見せる
-html:not(.ft-admin):not(.ft-partner) #ptAdd { display: none !important; }
+// 「申請」タブは公開版では使わない。ダッシュボードは右上の印（#ftDash）から開く。提携先（A〜D）と管理者だけに見せる
+#ptAdd { display: none !important; }
+html:not(.ft-admin):not(.ft-partner) #ftDash { display: none !important; }
+#ftAccount { padding: 0; overflow: hidden; }
+.ft-avatar { width: 22px; height: 22px; border-radius: 50%; display: block; object-fit: cover; }
+
+// アカウントの画面
+.ft-acc-head { display: flex; gap: 12px; align-items: center; .ft-h { margin: 0; } .ft-sub { margin: 2px 0 0; } }
+.ft-avatar-lg { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+.ft-acc { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 16px 0 8px; font-size: 13px; dt { color: $muted; } dd { margin: 0; } }
+.ft-mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; word-break: break-all; }
+.ft-acc-foot { justify-content: space-between; margin-top: 12px; }
+.ft-danger { color: #b3261e !important; }
 // 有償版の機能には鍵の印
 html:not(.ft-paid) #ptTools::after,
 html:not(.ft-paid) .pr-opt > span::after { content: ' ⦿'; font-size: .7em; opacity: .6; }
@@ -187,6 +198,11 @@ html:not(.ft-paid) .pr-opt { cursor: pointer; }
 .ft-plan.paid { border-color: $accent; color: $accent; }
 
 .ft-dash { padding: 4px 2px; }
+.ft-dtabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid $line; }
+.ft-dtabs button { font: inherit; font-size: 13px; padding: 6px 12px; border: 0; border-radius: 999px; background: none; color: $muted; cursor: pointer; }
+.ft-dtabs button.on { background: rgba(194, 64, 124, .1); color: $accent; font-weight: 700; }
+.ft-dgroup { font-size: 11px; color: $muted; opacity: .8; margin: 0 2px 0 10px; letter-spacing: .04em; }
+.ft-dgroup:first-child { margin-left: 0; }
 .ft-dash h3 { font-size: 16px; margin: 0 0 6px; }
 .ft-dash h4 { font-size: 14px; margin: 16px 0 4px; }
 .ft-dash-card { border-left: 4px solid $accent; padding: 8px 12px; margin: 10px 0; background: rgba(0, 0, 0, .02); }

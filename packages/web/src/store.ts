@@ -398,6 +398,23 @@ export async function linkGithubAndCheck(): Promise<string> {
   return r.data.plan;
 }
 
+/** 自分の写真（Google のプロフィール写真）。無ければ空 */
+export const photoURL = (): string =>
+  state.user?.photoURL ?? state.user?.providerData.find((p) => p.providerId === 'google.com')?.photoURL ?? '';
+
+/** 退会：サーバーで本人のアカウントとデータを削除してから、サインアウトする */
+export async function deleteMyAccount(): Promise<void> {
+  await httpsCallable(fns, 'deleteAccount')();
+  track('account_delete');
+  try {
+    await signOut(auth);
+  } catch {
+    /* すでに消えている */
+  }
+  state.notice = L('退会しました。ご利用ありがとうございました。', 'Your account has been deleted. Thank you for using FuturisText.');
+  state.view = 'notice';
+}
+
 export async function doSignOut(): Promise<void> {
   await signOut(auth);
   state.view = 'cta';

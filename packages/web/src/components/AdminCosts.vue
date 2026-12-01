@@ -51,7 +51,6 @@ const gcpTotals = computed(() => {
 
 <template>
   <section class="ft-costs">
-    <h4>{{ L('費用（管理者）', 'Costs (admin)') }}</h4>
     <div class="ft-row ft-costs-bar">
       <select v-model.number="days" class="ft-input ft-cc" @change="load">
         <option :value="7">{{ L('直近7日', 'Last 7 days') }}</option>

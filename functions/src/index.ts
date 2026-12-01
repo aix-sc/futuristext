@@ -10,7 +10,8 @@
  */
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
@@ -558,6 +559,29 @@ async function mailImpl(req: { auth?: { uid: string; token: unknown }; data: unk
     for (const t of to) await sendMail(t, subject, body);
   }
   return { ok: true, mode: draft ? 'draft' : 'send', to: draft ? [me] : to };
+}
+
+/**
+ * 退会：本人のアカウントと、本人のデータ（プロフィール・AI の利用回数・添付ファイル・お知らせの宛先・申請）を削除する。
+ * 管理者は、ほかの管理者に管理者の一覧から外してもらってから退会する（誰も管理できなくなるのを防ぐ）。
+ * GitHub Sponsors の支援は GitHub 側の契約なので、ここでは止められない（画面で案内する）。
+ */
+export const deleteAccount = onCall({ maxInstances: 2, concurrency: 5, timeoutSeconds: 60 }, (req) => deleteAccountImpl(req).catch(explain));
+async function deleteAccountImpl(req: { auth?: { uid: string; token: unknown } }) {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'sign in');
+  const uid = req.auth.uid;
+  if (isAdminToken(req.auth.token as { admin?: boolean })) throw new HttpsError('failed-precondition', 'admin_cannot_delete');
+  await db.recursiveDelete(db.doc(`users/${uid}`));
+  const usage = await db.collection('usage').where(FieldPath.documentId(), '>=', `${uid}_`).where(FieldPath.documentId(), '<', `${uid}_\uf8ff`).get();
+  await Promise.all(usage.docs.map((d) => d.ref.delete()));
+  await Promise.all([db.doc(`app_contacts/${uid}`).delete(), db.doc(`app_collreq/${uid}`).delete()]);
+  try {
+    await getStorage().bucket().deleteFiles({ prefix: `attachments/${uid}/` });
+  } catch {
+    /* Storage を使っていない、またはファイルが無い */
+  }
+  await getAuth().deleteUser(uid);
+  return { ok: true };
 }
 
 /**

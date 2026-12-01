@@ -13,7 +13,7 @@ import { auth, fns, track } from './firebase';
 import { appDb } from './appdb';
 import { assetsShim, mcpShim } from './services';
 import { CTA_DELAY_MS, LINKS } from './config';
-import { initAuth, isAdmin, isOnboarded, isPaid, open, partnerRoles, state, whenReady } from './store';
+import { initAuth, isAdmin, isOnboarded, isPaid, open, partnerRoles, photoURL, state, whenReady } from './store';
 import { L, appLang, lang, setOverlayLang } from './i18n';
 import './styles/layer.scss';
 
@@ -144,14 +144,7 @@ function applyClasses(): void {
   root.classList.toggle('ft-partner', partnerRoles().length > 0);
   root.classList.toggle('ft-paid', isPaid());
   root.classList.toggle('ft-signed', !!state.user);
-  const add = $('ptAdd');
-  // ダッシュボードは、管理用のタブの鍵の印の右に置く
-  const lock = $('ptLock');
-  if (add && lock && lock.nextElementSibling !== add) lock.after(add);
-  if (add && (isAdmin() || partnerRoles().length)) {
-    add.removeAttribute('data-i18n');
-    add.textContent = L('ダッシュボード', 'Dashboard');
-  }
+  paintAccountButtons();
   if (isAdmin()) w.__ftApp?.unlockAdmin();
   if (!isPaid()) w.__ftApp?.resetNoPr();
 }
@@ -195,7 +188,7 @@ function onClickCapture(ev: MouseEvent): void {
     open('upgrade');
     return;
   }
-  if (t.closest('#ptAdd') && (isAdmin() || partnerRoles().length)) {
+  if ((t.closest('#ftDash') || t.closest('#ptAdd')) && (isAdmin() || partnerRoles().length)) {
     ev.preventDefault();
     ev.stopImmediatePropagation();
     showDashboard();
@@ -209,18 +202,63 @@ function onClickCapture(ev: MouseEvent): void {
   }
 }
 
+const PERSON_SVG =
+  '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg>';
+// ダッシュボード：4つのパネル（計器盤）の印。調整のつまみの印は、本体の「条件を指定する」と設定（歯車）に近く、紛らわしいため使わない
+const DASH_SVG =
+  '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M3 3h8v10H3V3Zm10 0h8v6h-8V3ZM3 15h8v6H3v-6Zm10-4h8v10h-8V11Z"/></svg>';
+
+/**
+ * 右上の印を3つに分ける：ダッシュボード（提携先・管理者だけ）・設定（歯車：本体の個人の設定）・アカウント（自分の写真）
+ * 並びは「ダッシュボード → 設定 → アカウント」。アカウントは一番右に置く。
+ */
 function addAccountButton(): void {
   const prefs = document.querySelector('.menu-prefs');
   if (!prefs || $('ftAccount')) return;
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.id = 'ftAccount';
-  b.className = 'langbtn setbtn';
-  b.setAttribute('aria-label', L('アカウント', 'Account'));
-  b.title = L('アカウント', 'Account');
-  b.innerHTML =
-    '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg>';
-  prefs.prepend(b);
+  const dash = document.createElement('button');
+  dash.type = 'button';
+  dash.id = 'ftDash';
+  dash.className = 'langbtn setbtn';
+  dash.innerHTML = DASH_SVG;
+  prefs.prepend(dash);
+  const acc = document.createElement('button');
+  acc.type = 'button';
+  acc.id = 'ftAccount';
+  acc.className = 'langbtn setbtn';
+  acc.innerHTML = PERSON_SVG;
+  ($('mSet') ?? dash).after(acc);
+  paintAccountButtons();
+}
+
+/** アカウントの印を自分の写真にし、ラベルを今の言語にする */
+function paintAccountButtons(): void {
+  const acc = $('ftAccount');
+  const dash = $('ftDash');
+  if (dash) {
+    dash.setAttribute('aria-label', L('ダッシュボード', 'Dashboard'));
+    dash.title = L('ダッシュボード', 'Dashboard');
+  }
+  if (!acc) return;
+  acc.setAttribute('aria-label', L('アカウント', 'Account'));
+  acc.title = L('アカウント', 'Account');
+  const url = photoURL();
+  const img = acc.querySelector('img');
+  if (url) {
+    if (!img || img.getAttribute('src') !== url) {
+      acc.innerHTML = '';
+      const i = document.createElement('img');
+      i.className = 'ft-avatar';
+      i.alt = '';
+      i.referrerPolicy = 'no-referrer';
+      i.src = url;
+      i.onerror = () => {
+        acc.innerHTML = PERSON_SVG;
+      };
+      acc.appendChild(i);
+    }
+  } else if (img) {
+    acc.innerHTML = PERSON_SVG;
+  }
 }
 
 function boot(): void {

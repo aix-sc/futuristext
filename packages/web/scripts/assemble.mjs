@@ -88,6 +88,14 @@ for (const [from, to] of sheetPatches) {
   app = app.replace(from, to);
 }
 
+// 公開版では「申請」タブの画面をダッシュボードとして使うので、見出しと説明を差し替える
+const addHead = /add:\{h:\["申請","Apply"\],p:\["[^"]*","[^"]*"\]\}/g;
+if ((app.match(addHead) ?? []).length !== 1) fail('the add tab heading was not found exactly once');
+app = app.replace(
+  addHead,
+  'add:{h:["ダッシュボード","Dashboard"],p:["提携の状況と、管理者のための機能（費用・管理者・招待・提携先の権限）です。","Partnership status and tools for administrators (costs, administrators, invitations and partner roles)."]}',
+);
+
 // 規約の表示は、層が用意したもの（GitHub で版管理しているページ）があればそちらを使う
 const legalHook = 'function openLegal(doc){';
 if (app.split(legalHook).length !== 2) fail('openLegal was not found exactly once');

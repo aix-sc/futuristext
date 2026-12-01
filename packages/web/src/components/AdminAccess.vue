@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+
+defineProps<{ section: 'admins' | 'invites' | 'roles' }>();
 import { httpsCallable } from 'firebase/functions';
 import { fns } from '../firebase';
 import { L, lang } from '../i18n';
@@ -119,84 +121,88 @@ const invites = computed(() => list.value?.invites ?? []);
     <p v-if="err" class="ft-err">{{ err }}</p>
 
     <!-- 管理者 -->
-    <h4>{{ L('管理者', 'Administrators') }}</h4>
-    <p class="ft-small">{{ L('管理者は、管理用のタブ・費用・このページの操作ができます。', 'Administrators can use the admin tabs, costs and this page.') }}</p>
-    <div class="ft-tbl">
-      <table>
-        <thead><tr><th>{{ L('メールアドレス', 'Email') }}</th><th>{{ L('追加した人', 'Added by') }}</th><th>{{ L('追加日', 'Added') }}</th><th /></tr></thead>
-        <tbody>
-          <tr v-for="a in list?.admins ?? []" :key="a.email">
-            <td>{{ a.email }}<span v-if="a.email === list?.me" class="ft-tag">{{ L('あなた', 'you') }}</span></td>
-            <td>{{ a.addedBy === 'bootstrap' ? L('最初の管理者', 'First admin') : a.addedBy }}</td>
-            <td>{{ day(a.addedAt) }}</td>
-            <td class="num">
-              <button v-if="a.email !== list?.me" class="ft-link" type="button" :disabled="busy" @click="removeAdmin(a.email)">{{ L('外す', 'Remove') }}</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <form class="ft-row" @submit.prevent="addAdmin">
-      <input v-model="newAdmin" class="ft-input" type="email" required :placeholder="L('追加する人のメールアドレス', 'Email to add')" />
-      <button class="ft-btn" type="submit" :disabled="busy">{{ L('追加', 'Add') }}</button>
-    </form>
-    <p class="ft-small">{{ L('メールは送りません。お知らせしたいときは、下の「招待」で「管理者」を選んで送ってください。', 'No email is sent. To notify the person, use the invitation below with “Administrator”.') }}</p>
+    <template v-if="section === 'admins'">
+      <p class="ft-small">{{ L('管理者は、管理用のタブ・費用・このページの操作ができます。', 'Administrators can use the admin tabs, costs and this page.') }}</p>
+      <div class="ft-tbl">
+        <table>
+          <thead><tr><th>{{ L('メールアドレス', 'Email') }}</th><th>{{ L('追加した人', 'Added by') }}</th><th>{{ L('追加日', 'Added') }}</th><th /></tr></thead>
+          <tbody>
+            <tr v-for="a in list?.admins ?? []" :key="a.email">
+              <td>{{ a.email }}<span v-if="a.email === list?.me" class="ft-tag">{{ L('あなた', 'you') }}</span></td>
+              <td>{{ a.addedBy === 'bootstrap' ? L('最初の管理者', 'First admin') : a.addedBy }}</td>
+              <td>{{ day(a.addedAt) }}</td>
+              <td class="num">
+                <button v-if="a.email !== list?.me" class="ft-link" type="button" :disabled="busy" @click="removeAdmin(a.email)">{{ L('外す', 'Remove') }}</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <form class="ft-row" @submit.prevent="addAdmin">
+        <input v-model="newAdmin" class="ft-input" type="email" required :placeholder="L('追加する人のメールアドレス', 'Email to add')" />
+        <button class="ft-btn" type="submit" :disabled="busy">{{ L('追加', 'Add') }}</button>
+      </form>
+      <p class="ft-small">{{ L('メールは送りません。お知らせしたいときは、下の「招待」で「管理者」を選んで送ってください。', 'No email is sent. To notify the person, use the invitation below with “Administrator”.') }}</p>
+    </template>
 
     <!-- 招待 -->
-    <h4>{{ L('招待', 'Invitations') }}</h4>
-    <form class="ft-form" @submit.prevent="sendInvite">
-      <input v-model="inv.email" class="ft-input" type="email" required :placeholder="L('招待する人のメールアドレス', 'Email to invite')" />
-      <div class="ft-chips">
-        <label class="ft-chip" :class="{ on: inv.admin }"><input v-model="inv.admin" type="checkbox" />{{ L('管理者', 'Administrator') }}</label>
-        <label v-for="r in ROLES" :key="r" class="ft-chip" :class="{ on: inv.roles.includes(r) }"><input v-model="inv.roles" type="checkbox" :value="r" />{{ roleName(r) }}</label>
+    <template v-if="section === 'invites'">
+      <form class="ft-form" @submit.prevent="sendInvite">
+        <input v-model="inv.email" class="ft-input" type="email" required :placeholder="L('招待する人のメールアドレス', 'Email to invite')" />
+        <div class="ft-chips">
+          <label class="ft-chip" :class="{ on: inv.admin }"><input v-model="inv.admin" type="checkbox" />{{ L('管理者', 'Administrator') }}</label>
+          <label v-for="r in ROLES" :key="r" class="ft-chip" :class="{ on: inv.roles.includes(r) }"><input v-model="inv.roles" type="checkbox" :value="r" />{{ roleName(r) }}</label>
+        </div>
+        <div class="ft-chips">
+          <label class="ft-chip" :class="{ on: inv.lang === 'ja' }"><input v-model="inv.lang" type="radio" value="ja" />{{ L('日本語のメール', 'Japanese email') }}</label>
+          <label class="ft-chip" :class="{ on: inv.lang === 'en' }"><input v-model="inv.lang" type="radio" value="en" />{{ L('英語のメール', 'English email') }}</label>
+        </div>
+        <button class="ft-btn ft-primary" type="submit" :disabled="busy">{{ L('招待メールを送る', 'Send invitation') }}</button>
+        <p class="ft-small">{{ L('招待された人が電話番号でサインアップし、このメールアドレスを登録すると、権限が自動で付きます。すでに登録済みの人には、その場で付きます。', 'When the person signs up with their phone and registers this email, the roles are added automatically. Registered people get them right away.') }}</p>
+      </form>
+      <div class="ft-tbl">
+        <table>
+          <thead><tr><th>{{ L('メールアドレス', 'Email') }}</th><th>{{ L('権限', 'Roles') }}</th><th>{{ L('状態', 'Status') }}</th><th>{{ L('招待日', 'Invited') }}</th><th>{{ L('登録日', 'Joined') }}</th><th /></tr></thead>
+          <tbody>
+            <tr v-for="i in invites" :key="i.id">
+              <td>{{ i.email }}</td>
+              <td>{{ rolesText(i) }}</td>
+              <td><span class="ft-tag" :class="i.status">{{ statusText(i.status) }}</span></td>
+              <td>{{ day(i.createdAt) }}</td>
+              <td>{{ day(i.acceptedAt) }}</td>
+              <td class="num"><button v-if="i.status === 'pending'" class="ft-link" type="button" :disabled="busy" @click="revoke(i.id)">{{ L('取り消す', 'Revoke') }}</button></td>
+            </tr>
+            <tr v-if="!invites.length"><td colspan="6">{{ L('まだ招待はありません。', 'No invitations yet.') }}</td></tr>
+          </tbody>
+        </table>
       </div>
-      <div class="ft-chips">
-        <label class="ft-chip" :class="{ on: inv.lang === 'ja' }"><input v-model="inv.lang" type="radio" value="ja" />{{ L('日本語のメール', 'Japanese email') }}</label>
-        <label class="ft-chip" :class="{ on: inv.lang === 'en' }"><input v-model="inv.lang" type="radio" value="en" />{{ L('英語のメール', 'English email') }}</label>
-      </div>
-      <button class="ft-btn ft-primary" type="submit" :disabled="busy">{{ L('招待メールを送る', 'Send invitation') }}</button>
-      <p class="ft-small">{{ L('招待された人が電話番号でサインアップし、このメールアドレスを登録すると、権限が自動で付きます。すでに登録済みの人には、その場で付きます。', 'When the person signs up with their phone and registers this email, the roles are added automatically. Registered people get them right away.') }}</p>
-    </form>
-    <div class="ft-tbl">
-      <table>
-        <thead><tr><th>{{ L('メールアドレス', 'Email') }}</th><th>{{ L('権限', 'Roles') }}</th><th>{{ L('状態', 'Status') }}</th><th>{{ L('招待日', 'Invited') }}</th><th>{{ L('登録日', 'Joined') }}</th><th /></tr></thead>
-        <tbody>
-          <tr v-for="i in invites" :key="i.id">
-            <td>{{ i.email }}</td>
-            <td>{{ rolesText(i) }}</td>
-            <td><span class="ft-tag" :class="i.status">{{ statusText(i.status) }}</span></td>
-            <td>{{ day(i.createdAt) }}</td>
-            <td>{{ day(i.acceptedAt) }}</td>
-            <td class="num"><button v-if="i.status === 'pending'" class="ft-link" type="button" :disabled="busy" @click="revoke(i.id)">{{ L('取り消す', 'Revoke') }}</button></td>
-          </tr>
-          <tr v-if="!invites.length"><td colspan="6">{{ L('まだ招待はありません。', 'No invitations yet.') }}</td></tr>
-        </tbody>
-      </table>
-    </div>
+    </template>
 
     <!-- 提携先の権限 -->
-    <h4>{{ L('提携先の権限（登録済みの人）', 'Partner roles (registered people)') }}</h4>
-    <div class="ft-tbl">
-      <table>
-        <thead><tr><th>{{ L('メール・電話', 'Email / phone') }}</th><th>{{ L('権限', 'Roles') }}</th><th /></tr></thead>
-        <tbody>
-          <tr v-for="p in list?.partners ?? []" :key="p.uid">
-            <td>{{ p.email || p.phone }}</td>
-            <td>{{ p.roles.map(roleName).join('・') }}</td>
-            <td class="num"><button class="ft-link" type="button" @click="pick(p)">{{ L('変更', 'Edit') }}</button></td>
-          </tr>
-          <tr v-if="!(list?.partners ?? []).length"><td colspan="3">{{ L('まだ提携先の権限を持つ人はいません。', 'No one has partner roles yet.') }}</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <form class="ft-form" @submit.prevent="setRoles">
-      <input v-model="edit.email" class="ft-input" type="email" :placeholder="L('メールアドレス', 'Email')" />
-      <input v-model="edit.phone" class="ft-input" type="tel" :placeholder="L('または電話番号（+81…）', 'or phone (+81…)')" />
-      <div class="ft-chips">
-        <label v-for="r in ROLES" :key="r" class="ft-chip" :class="{ on: edit.roles.includes(r) }"><input v-model="edit.roles" type="checkbox" :value="r" />{{ roleName(r) }}</label>
+    <template v-if="section === 'roles'">
+      <p class="ft-small">{{ L('登録済みの人に、提携の権限（A〜D）を付け外しします。まだ登録していない人には「招待」を使ってください。', 'Add or remove partnership roles (A–D) for registered people. Use “Invitations” for people who have not signed up.') }}</p>
+      <div class="ft-tbl">
+        <table>
+          <thead><tr><th>{{ L('メール・電話', 'Email / phone') }}</th><th>{{ L('権限', 'Roles') }}</th><th /></tr></thead>
+          <tbody>
+            <tr v-for="p in list?.partners ?? []" :key="p.uid">
+              <td>{{ p.email || p.phone }}</td>
+              <td>{{ p.roles.map(roleName).join('・') }}</td>
+              <td class="num"><button class="ft-link" type="button" @click="pick(p)">{{ L('変更', 'Edit') }}</button></td>
+            </tr>
+            <tr v-if="!(list?.partners ?? []).length"><td colspan="3">{{ L('まだ提携先の権限を持つ人はいません。', 'No one has partner roles yet.') }}</td></tr>
+          </tbody>
+        </table>
       </div>
-      <button class="ft-btn" type="submit" :disabled="busy">{{ L('権限を設定', 'Set roles') }}</button>
-      <p class="ft-small">{{ L('チェックをすべて外して設定すると、権限を外せます。', 'Clear all checks to remove the roles.') }}</p>
-    </form>
+      <form class="ft-form" @submit.prevent="setRoles">
+        <input v-model="edit.email" class="ft-input" type="email" :placeholder="L('メールアドレス', 'Email')" />
+        <input v-model="edit.phone" class="ft-input" type="tel" :placeholder="L('または電話番号（+81…）', 'or phone (+81…)')" />
+        <div class="ft-chips">
+          <label v-for="r in ROLES" :key="r" class="ft-chip" :class="{ on: edit.roles.includes(r) }"><input v-model="edit.roles" type="checkbox" :value="r" />{{ roleName(r) }}</label>
+        </div>
+        <button class="ft-btn" type="submit" :disabled="busy">{{ L('権限を設定', 'Set roles') }}</button>
+        <p class="ft-small">{{ L('チェックをすべて外して設定すると、権限を外せます。', 'Clear all checks to remove the roles.') }}</p>
+      </form>
+    </template>
   </section>
 </template>
