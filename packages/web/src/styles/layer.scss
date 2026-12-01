@@ -7,6 +7,8 @@ $line: var(--line, #cbd3d7);
 
 // 公開版は v2 だけなので、v1／v2 の切り替えは出さない
 #mUi { display: none !important; }
+// 依頼の一覧の、スプレッドシートを開くリンクは使わない（CSV のダウンロードに置き換えたため）
+#reqSync + a { display: none !important; }
 
 // 管理者用のタブは、公開版では管理者だけに見せる
 html:not(.ft-admin) {

@@ -73,6 +73,21 @@ app = app.replace(
     'document.querySelectorAll("input.noPR").forEach(function(x){x.checked=false;});update();},' +
     'showPanelTab:function(t){showPanelTab(t);}};',
 );
+// 依頼の一覧の「Google Sheets に保存」は、公開版では CSV のダウンロードにする（mcp の代わりは src/services.ts）。
+// 判定のたびの自動保存は、毎回ファイルが落ちてしまうので行わず、ボタンを押したときだけ書き出す
+const sheetPatches = [
+  ['async function syncSheet(manual){', 'async function syncSheet(manual){ if(!manual) return;'],
+  ['L("Google Sheetsに保存","Save to Google Sheets")', 'L("CSVでダウンロード","Download CSV")'],
+  ['msg(L("Google Sheets に保存しています…","Saving to Google Sheets…"));', 'msg(L("CSV を書き出しています…","Writing the CSV…"));'],
+  ['L(`Google Sheets に ${rows.length-1} 件を保存しました。`,`Saved ${rows.length-1} requests to Google Sheets.`)', 'L(`${rows.length-1} 件を CSV で書き出しました。`,`Wrote ${rows.length-1} requests to a CSV file.`)'],
+  ['判定のたびに Google Sheets の顧客要望データへ保存します。', '「CSVでダウンロード」で、依頼の一覧をファイルに書き出せます。'],
+  ['Each decision is saved to the customer-request sheet in Google Sheets.', 'Use “Download CSV” to export the list of requests.'],
+];
+for (const [from, to] of sheetPatches) {
+  if (app.split(from).length !== 2) fail(`the Sheets text was not found exactly once: ${from.slice(0, 40)}`);
+  app = app.replace(from, to);
+}
+
 // 規約の表示は、層が用意したもの（GitHub で版管理しているページ）があればそちらを使う
 const legalHook = 'function openLegal(doc){';
 if (app.split(legalHook).length !== 2) fail('openLegal was not found exactly once');

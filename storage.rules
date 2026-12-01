@@ -1,0 +1,16 @@
+rules_version = '2';
+// Firebase Storage：コレクションの申請に添付したファイル（attachments/<uid>/…）
+//   書けるのは本人だけ。10MB まで。PDF・テキスト・Markdown・CSV・JSON・画像だけ
+//   読めるのは本人と管理者（管理画面のリンクは、ダウンロード用のトークン付き URL）
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /attachments/{uid}/{file} {
+      allow read: if request.auth != null && (request.auth.uid == uid || request.auth.token.get('admin', false) == true);
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|text/.*|application/json|image/.*');
+      allow delete: if request.auth != null && (request.auth.uid == uid || request.auth.token.get('admin', false) == true);
+    }
+    match /{all=**} { allow read, write: if false; }
+  }
+}

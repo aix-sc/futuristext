@@ -11,6 +11,7 @@ import Overlay from './components/Overlay.vue';
 import Dashboard from './components/Dashboard.vue';
 import { auth, fns, track } from './firebase';
 import { appDb } from './appdb';
+import { assetsShim, mcpShim } from './services';
 import { CTA_DELAY_MS, LINKS } from './config';
 import { initAuth, isAdmin, isOnboarded, isPaid, open, partnerRoles, state, whenReady } from './store';
 import { L, appLang, lang, setOverlayLang } from './i18n';
@@ -31,8 +32,8 @@ const resolve: Resolver = (n, v) => w.__ftResolve?.(n, v);
 // 共有データベースは Firestore に置き換える。コネクタ（Google Sheets・Gmail・アプリ内ブラウザ）と
 // アセットは claude.ai だけの機能なので、公開版では使わない（本体は null を受けて機能を隠す）
 resolve('db', appDb);
-resolve('mcp', null);
-resolve('assets', null);
+resolve('mcp', mcpShim);
+resolve('assets', assetsShim);
 
 // レポートの保存：ブラウザのダウンロードで代替
 resolve('downloads', {
@@ -144,6 +145,9 @@ function applyClasses(): void {
   root.classList.toggle('ft-paid', isPaid());
   root.classList.toggle('ft-signed', !!state.user);
   const add = $('ptAdd');
+  // ダッシュボードは、管理用のタブの鍵の印の右に置く
+  const lock = $('ptLock');
+  if (add && lock && lock.nextElementSibling !== add) lock.after(add);
   if (add && (isAdmin() || partnerRoles().length)) {
     add.removeAttribute('data-i18n');
     add.textContent = L('ダッシュボード', 'Dashboard');

@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getFunctions } from 'firebase/functions';
+import { getStorage } from 'firebase/storage';
 import { type Analytics, getAnalytics, isSupported, logEvent } from 'firebase/analytics';
 import { FUNCTIONS_REGION } from './config';
 
@@ -18,6 +19,7 @@ const app = initializeApp({
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const fns = getFunctions(app, FUNCTIONS_REGION);
+export const storage = getStorage(app);
 
 /** アクセス解析（Google Analytics 4。個人情報保護方針に記載）。対応していない環境では何もしない */
 const analytics: Promise<Analytics | null> = isSupported()

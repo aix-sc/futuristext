@@ -79,6 +79,12 @@ gcloud logging buckets update _Default --location=global --retention-days=7 --pr
 3. ロケーション：**`asia-northeast1`（東京）**。あとから変えられません。
 4. 「本番環境モード」で作成（ルールは、あとでリポジトリの `firestore.rules` をデプロイします）。
 
+## 5.5 Storage（コレクションの申請に添付するファイル）
+
+1. Firebase コンソール →「構築」→「Storage」→「始める」。
+2. ロケーションは **`asia-northeast1`（東京）**、「本番環境モード」で作成。
+3. ルールは、リポジトリの `storage.rules` をデプロイして入れます（`firebase deploy --only storage`）。
+
 ## 6. Authentication（サインインの方法）
 
 Firebase コンソール →「構築」→「Authentication」→「始める」→「ログイン方法」で、次の4つを有効にします。

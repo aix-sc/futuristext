@@ -11,7 +11,7 @@ https://textbook.aix.sc/ で公開する「未来の教科書」のリポジト�
 | `packages/web/src/pages/` | `/contact`（お問い合わせ）と `/terms` `/privacy` `/tokushoho`（規約など） |
 | `legal/` | 利用規約・個人情報保護方針・特定商取引法に基づく表示（Markdown、日英）。公開ページは GitHub のこのファイルを読み込んで表示する |
 | `packages/web/src/appdb.ts` | 本体の共有データベース（claude.ai の `db`）を Firestore の `app_*` に置き換える |
-| `functions/` | Cloud Functions：`ask`（AI・利用量と費用の記録）、`checkSponsor`（GitHub Sponsors の確認）、`access`（管理者・招待・提携先の権限）、`adminCosts`（管理画面の費用）、`notifyContact`（お問い合わせをメールで通知） |
+| `functions/` | Cloud Functions：`ask`（AI・利用量と費用の記録）、`checkSponsor`（GitHub Sponsors の確認）、`access`（管理者・招待・提携先の権限）、`mail`（採点結果・依頼への返信・読み物の紹介のメール）、`adminCosts`（管理画面の費用）、`notifyContact`（お問い合わせをメールで通知） |
 | `functions/scripts/import-claude-db.mjs` | claude.ai のデータベースから書き出した JSON を Firestore に移す |
 | （管理者） | 管理者の一覧は Firestore の `admins`。管理者には `access` がカスタムクレーム `admin` を付ける。最初の管理者だけは `ADMIN_EMAIL`（関数の設定）で、一覧が空のときに一度だけ入る。追加・削除・招待はダッシュボードの画面で行う |
 | `firestore.rules` | 利用者は自分のプロフィールだけを読み書き。有償版・権限・費用はサーバーだけが書く |

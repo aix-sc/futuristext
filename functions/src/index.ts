@@ -518,6 +518,49 @@ async function accessImpl(req: { auth?: { uid: string; token: unknown }; data: u
 }
 
 /**
+ * 本体の「Gmail で送る」（採点結果・依頼への返信・読み物の紹介）を、運営のアドレス（MAIL_FROM）からのメールで代わりに送る。
+ *   管理者：宛先は自由（5件まで）
+ *   それ以外のサインインした人：自分の確認済みのメールアドレスにだけ送れる（いたずらの送信を防ぐ）
+ *   mode='draft'：下書きの代わりに、本人のメールアドレスへ「下書き」として送る（宛先と本文を確かめてから転送できる）
+ * 1人1日 20 通まで、全体の上限は MAIL_DAILY_LIMIT。
+ */
+export const mail = onCall(
+  { maxInstances: 2, concurrency: 5, timeoutSeconds: 30, secrets: [SMTP_URL] },
+  (req) => mailImpl(req).catch(explain),
+);
+async function mailImpl(req: { auth?: { uid: string; token: unknown }; data: unknown }) {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'sign in');
+  const token = req.auth.token as { email?: string; email_verified?: boolean; admin?: boolean };
+  const me = token.email_verified ? normEmail(token.email) : '';
+  const admin = isAdminToken(token);
+  const d = (req.data ?? {}) as { mode?: string; to?: string[]; subject?: string; body?: string };
+  const to = [...new Set((d.to ?? []).map(normEmail).filter(validEmail))].slice(0, 5);
+  const subject = String(d.subject ?? '').replace(/[\r\n]+/g, ' ').slice(0, 200);
+  const body = String(d.body ?? '').slice(0, 20000);
+  if (!to.length || !subject) throw new HttpsError('invalid-argument', 'to_subject');
+  if (!me) throw new HttpsError('failed-precondition', 'no_verified_email');
+  const draft = d.mode === 'draft';
+  if (!admin && !draft && to.some((t) => t !== me)) throw new HttpsError('permission-denied', 'only_to_self');
+
+  const day = jstDay();
+  const userRef = db.doc(`mailLog/${day}_${req.auth.uid}`);
+  const allowed = await db.runTransaction(async (tx) => {
+    const n = ((await tx.get(userRef)).get('n') as number | undefined) ?? 0;
+    if (n >= 20) return false;
+    tx.set(userRef, { day, n: n + 1 }, { merge: true });
+    return true;
+  });
+  if (!allowed) throw new HttpsError('resource-exhausted', 'mail_daily_limit');
+
+  if (draft) {
+    await sendMail(me, `[下書き / Draft] ${subject}`, [`宛先 / To: ${to.join(', ')}`, `件名 / Subject: ${subject}`, '', body].join('\n'));
+  } else {
+    for (const t of to) await sendMail(t, subject, body);
+  }
+  return { ok: true, mode: draft ? 'draft' : 'send', to: draft ? [me] : to };
+}
+
+/**
  * 管理画面の「費用」。AI の利用料（自前の集計）と、Google Cloud の請求（BigQuery への請求データのエクスポート）を返す。
  * BigQuery の読み取りは1回あたり最大 1GB に制限する。
  */
